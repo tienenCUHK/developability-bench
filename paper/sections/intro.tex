@@ -67,21 +67,21 @@ Our contributions:
   global penalty controls the target better but costs 0.033 scTM and leaks
   charge). The benchmark itself obeys the same laws: arm choice explains 3.8\%
   of scTM variance against 73.9\% for backbone choice.
-\item \textbf{A closed-form guidance baseline}: for composition-linear
-  properties the any-order-autoregressive guidance of
-  ProteinGuide~\cite{proteinguide} reduces to a constant per-amino-acid logit
-  bias, so a frozen ProteinMPNN becomes a calibrated, reversible knob at no
-  extra predictor cost --- the cheapest possible control method, used here as
-  the instrument that exposes what the published models' single points cannot
-  show.
+\item \textbf{A closed-form guidance baseline and its constrained extension}:
+  for composition-linear properties, ProteinGuide's any-order-autoregressive
+  guidance reduces to a constant per-amino-acid logit bias, so a frozen
+  ProteinMPNN becomes a calibrated knob at no predictor cost; under a hard bound
+  on an unrequested property the optimum is still a single tilt, which cuts
+  charge leakage from $+10.5$ to $-0.4$ at 81\% of the targeted movement
+  (\S\ref{sec:ccg}).
 \end{enumerate}
 
 \textbf{What is and is not new here.} The any-order-autoregressive guidance
-identity is due to ProteinGuide~\cite{discrete_guidance,proteinguide} (Nisonoff
-et al., 2025; Xiong et al., 2026); we do not claim it. Our contribution is (i)
-the closed-form specialisation to composition-linear rewards, which needs no
-property predictor at inference time, and (ii) the benchmark that measures what
-such control costs, including the leakage and per-backbone analyses. Guidance
-through a learned predictor for non-linear objectives (the TAG route in
-ProteinGuide) is deliberately out of scope and is listed in the limitations; a
-reader should not read this paper as a comparison of guidance algorithms.
+identity is due to ProteinGuide (Nisonoff et al., 2025; Xiong et al., 2026); we do
+not claim it. Our contribution is (i) the closed-form specialisation to
+composition-linear rewards, which needs no property predictor at inference time,
+and (ii) the benchmark that measures what such control costs, including the
+leakage and per-backbone analyses. Guidance through a learned predictor for
+non-linear objectives (the TAG route in ProteinGuide) is deliberately out of
+scope and is listed in the limitations; a reader should not read this paper as a
+comparison of guidance algorithms.

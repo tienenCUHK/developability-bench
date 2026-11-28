@@ -1,0 +1,545 @@
+# What Developability Benchmarks Do Not Measure: Controllability, Leakage and Bimodal Failure in Inverse-Folding Evaluation
+
+**v2.0 draft · 2026-11-25 · target: NeurIPS 2027 Evaluations & Datasets track (analysis contribution)**
+
+> 中文摘要（给作者看的版本，正文英文）：本文不是新模型论文，而是一篇**评测方法学分析**，按 NeurIPS E&D track
+> 的 "analyze strengths, limitations, or failure modes of existing benchmarks" 定位。
+> 我们检验了当前可开发性逆折叠评测的三个隐含假设，并在 35 个骨架、10 个臂、5 936 条设计（5 936 次 ESMFold 折叠）
+> 加第二个 oracle 上给出反例。核心发现：(1) 已发布模型只把表面疏水移动 4–13%，但彼此相差 6.0 个电荷单位，
+> 标准指标完全看不见；(2) 冻结模型上的闭式引导把性质移动 3–6 倍，配对 scTM 代价的 95% CI 全部跨 0，
+> 非劣性上界 0.028；(3) 两性质可独立控制；(4) 泄漏由奖励权重向量决定（GRAVY 把电荷推到 +20，窗口化聚集只漏 0.4）；
+> (5) **均值是错的汇总统计量**——HyperMPNN 中位数每骨架 −0.005、均值 −0.064 全来自 3 个骨架坍塌，
+> 且 13/35 骨架在所有制上都是天花板（无区分力）；(6) 换 oracle 绝对分差 0.15、臂级排序不保持。
+> 我们给出可复用的三个量（可控性斜率 k、泄漏、逐骨架尾部分布）与一套协议（骨架为单元、配对 bootstrap、
+> Holm 校正、显式最小可检测效应 0.0147 scTM）。
+
+---
+
+## Abstract
+
+Evaluation practice for developability-oriented inverse folding rests on three assumptions: that foldability and
+recovery capture a design method's quality; that moving a developability property is a property of the model rather
+than a dialable control; and that one refolding oracle settles the comparison. We test all three on the published
+developability-MPNN family — ProteinMPNN, SolubleMPNN, HyperMPNN, MembraneMPNN and LigandMPNN — plus five
+plug-and-play guidance arms, over 35 backbones, 10 arms and 5,936 designs with 5,936 ESMFold refolds and a second,
+independent oracle.
+
+We add three measurements that current evaluations do not report: the **controllability slope** *k* (achieved
+property change per unit of requested control), **leakage** (how far unrequested properties drift), and the
+**per-backbone tail** (worst-case behaviour instead of the arm mean). They show that current practice is measuring
+the wrong quantity in a way that is invisible to its own metrics.
+
+Published developability models move surface hydrophobicity by only 4 to 13% relative to ProteinMPNN and disagree
+with each other by 6.0 charge units, yet standard metrics cannot tell them apart. The controllability slope is
+linear and measurable on the full benchmark: k = −0.010 surface-apolar fraction per unit of control strength
+(per-backbone R^2 = 0.94, 35/35 backbones), while the foldability slope is zero to three decimals
+(k_scTM = +0.00001 per unit, p = 0.98), so control strength can be raised tenfold with no measurable cost and the
+surface property falls 58.6%. Closed-form guidance on a frozen
+ProteinMPNN moves surface hydrophobicity by 32–42%, aggregation-prone 5-mers by 42% and net charge by 10.9 units, with
+a paired scTM cost whose 95% bootstrap CI contains zero for every arm and whose upper bound is 0.028 scTM (3.4%
+relative). Two properties are independently controllable. Leakage is predictable from the reward weight vector:
+targeting GRAVY drives net charge from +0.2 to +20 while a windowed aggregation reward leaks 0.4 units. The arm
+mean is the wrong summary: HyperMPNN differs from ProteinMPNN by −0.005 scTM on the median backbone but −0.064 on
+average, because three of thirty-five backbones collapse by 0.55 to 0.63, and 13 of 35 backbones sit at ceiling for
+every arm and cannot discriminate at all. Finally, changing the oracle shifts absolute scTM by 0.15 and does not
+preserve the arm ranking (Spearman −0.18 over nine arms), so single-leaderboard reporting is not defensible.
+
+We release the per-design matrix, aggregate intervals with an explicit minimum detectable effect of 0.0147 scTM, and a
+reproduction artifact. Budget allocation matters as much as measurement: variance-proportional allocation reaches the
+same resolution at 2.4x lower cost, while selection-based designs are irreparably biased. The protocol also points at a
+method: one scalar multiplier per constraint cuts charge leakage by 96% while retaining 81% of the targeted movement.
+The recommendation is to report control curves and per-backbone tails rather than arm means, and to state a practical
+equivalence bound instead of "no significant difference".
+
+---
+
+## 1. Introduction
+
+Inverse folding is solved well enough to be a commodity: ProteinMPNN has 1.66 M parameters (measured from the released weights; the paper reports 1.678 M in its own table), fits on a single A100, and recovers about 52% of native residues on its own PDB test set. The bottleneck has moved downstream — to whether the designed sequence can actually be made. Solubility, aggregation, expression and electrostatic behaviour are now the binding constraints in real campaigns, and the community's answer has been to **retrain the prior** on filtered data: SolubleMPNN excludes transmembrane entries, HyperMPNN trains on thermophile structures, MembraneMPNN conditions on a membrane label.
+
+That answer has five consequences for evaluation practice, and this paper measures each of them. The first three are
+properties of the models; the last two are properties of how we evaluate them.
+
+**P1 — single points.** A retrained model returns one point in property space. There is no knob for "20% less
+hydrophobic than last time", only a different checkpoint.
+
+**P2 — unreported leakage.** Moving one property moves others. SolubleMPNN, asked only to remove transmembrane
+proteins, also shifts net charge by −3.5 units and pI by −1.2. Neither its main text nor the follow-up literature we
+could find reports this.
+
+**P3 — blind acceptance metrics.** Recovery, scTM and pLDDT do not see P2. In our data the six published models,
+which disagree by 6.0 charge units, are indistinguishable on every standard metric (scTM spans 0.78 to 0.88, and the
+spread is driven by one retrained model rather than by the property edits).
+
+**P4 — saturation.** More than a third of the benchmark backbones are at ceiling for every model, so those cells can
+only confirm agreement; and because arm differences are bimodal, the arm mean is dominated by a handful of
+catastrophic cells. An evaluation that reports only means therefore cannot tell "uniformly slightly worse" from
+"fine everywhere except three catastrophic failures".
+
+**P5 — oracle dependence.** The comparison is reported against one refolding oracle. We show that a second oracle
+shifts absolute scTM by 0.15 and does not preserve the arm ranking, which makes single-leaderboard reporting an
+artefact of the choice of oracle rather than a property of the models.
+
+Our contributions:
+
+1. **An evaluation instrument** for control-style design methods: the controllability slope *k*, leakage, and the
+   per-backbone tail, each with a protocol (backbone as the unit of analysis, paired bootstrap, Holm correction, and
+   an explicit minimum detectable effect) that makes negative results interpretable.
+2. **A controlled comparison of the whole published developability-MPNN family** (ProteinMPNN, SolubleMPNN,
+   HyperMPNN, MembraneMPNN, LigandMPNN) against jointly-scored guidance arms on 35 backbones and 5,936 designs,
+   with a second oracle.
+3. **Five findings about current practice**, each tied to a measured failure: 4–13% property movement, 6.0 units of
+   inter-model disagreement invisible to standard metrics, bimodal tail behaviour hidden by means, a third of the
+   benchmark saturated, and a ranking that does not survive a change of oracle. Two further results follow from
+   measuring control on the full benchmark: the control-folding frontier is flat over a tenfold range of control
+   strength, and the position-specific part of the reward is load-bearing (a global penalty controls the target
+   better but costs 0.033 scTM and leaks charge). The benchmark itself obeys the same laws: arm choice explains
+   3.8% of scTM variance against 73.9% for backbone choice.
+4. **A closed-form guidance baseline and its constrained extension**: for composition-linear properties,
+   ProteinGuide's any-order-autoregressive guidance reduces to a constant per-amino-acid logit bias, so a frozen
+   ProteinMPNN becomes a calibrated knob at no predictor cost; under a hard bound on an unrequested property the
+   optimum is still a single tilt, which cuts charge leakage from +10.5 to −0.4 at 81% of the targeted movement (§5.1).
+
+**What is and is not new here.** The any-order-autoregressive guidance identity is due to ProteinGuide
+(Nisonoff et al., 2025; Xiong et al., 2026); we do not claim it. Our contribution is (i) the closed-form
+specialisation to composition-linear rewards, which needs no property predictor at inference time, and (ii) the
+benchmark that measures what such control costs, including the leakage and per-backbone analyses. Guidance through
+a learned predictor for non-linear objectives (the TAG route in ProteinGuide) is deliberately out of scope and is
+listed in the limitations; a reader should not read this paper as a comparison of guidance algorithms.
+
+---
+
+## 2. Related work
+
+**Inverse folding.** Structured Transformer (2019) introduced the kNN graph + autoregressive formulation; GVP-GNN (2021) added geometric vector perceptrons; ProteinMPNN (2022) simplified to a message-passing encoder–decoder with a *random decoding order* and became the field's default; ESM-IF1 (2022) showed that 12 M AlphaFold2 structures buy more than architecture (+9.4 pp over GVP-GNN, and +13.3 pp over the same architecture trained on CATH only in our reading of its tables); PiFold (2023) decodes in one shot; LigandMPNN (2025) conditions on atomic context. All of these are evaluated on recovery and scTM; none measures controllability.
+
+**Developability-oriented design.** SolubleMPNN (2024) retrains ProteinMPNN on the same PDB snapshot minus 17,369 transmembrane entries; HyperMPNN (2024) retrains on thermophile AF2 structures and, in its own measurements, pays a large expression tax (soluble yield 0.4 vs 25.8 mg/L for the parent model); MembraneMPNN ships conditioned weights without a paper. Their common structure is a **prior shift**, which is irreversible and leaks into every property at once.
+
+**Inference-time control.** Classifier guidance, classifier-free guidance, SMC/Feynman–Kac particle steering (applied to RFdiffusion in 2025), and plug-and-play discrete guidance (ProteinGuide, 2025) whose AA-ARM update is
+p̃(x_i=a|x_S) ∝ p_θ(a|x_S)·[p(y|x_S∪a)/p(y|x_S)]^γ.
+ZetaDial (2026) is the closest protein work: a global charge bias solved per protein, reported to collapse foldability at strong tilt. No work compares this family against retrained developability models under one protocol.
+
+**Benchmarks.** ProteinInvBench (NeurIPS 2023 D&B) standardises single-chain, multi-chain and de novo tasks; MotifBench (2025) standardises motif scaffolding; ProteinGym and FLIP cover sequence–function. None measures *whether a model can be steered*, which is the gap this benchmark fills.
+
+---
+
+## 3. Benchmark design
+
+### 3.1 Backbones
+
+35 monomeric PDB entries, chain A, 56–415 residues, downloaded and validated by `prep_targets.py`
+(CA count 50–450, parseable chain A). The list is fixed in `data/targets30.txt` so that future arms cannot
+change the problem set.
+
+(Composition of the set — length distribution, experimental method and resolution — is tabulated in
+Table B.1 in the appendix.)
+
+The set is deliberately broad in fold space but **skewed small** (more than half are under 100 residues), which
+matches the monomer regime where inverse folding is usually benchmarked but not the 150–300 residue range that
+dominates real design campaigns. Five NMR entries are included because they are standard small-monomer benchmarks;
+ProteinMPNN is known to recover native sequences poorly on NMR structures, and those backbones contribute some of
+the low-scTM cells in every arm. Both points are revisited in the limitations.
+
+### 3.2 Arms
+
+| Family | Arm | Mechanism |
+|---|---|---|
+| published | ProteinMPNN v_48_020 | baseline (a seed-1 replicate is run only to measure repeatability, and is not an arm) |
+| published | SolubleMPNN v_48_020 | retrained without transmembrane entries |
+| published | HyperMPNN v48_020_epoch300_hyper | retrained on thermophile AlphaFold2 structures |
+| published | MembraneMPNN global-label, fed "soluble" | conditioned input |
+| published | LigandMPNN v_32_020 on backbone atoms | extra atom-context encoder |
+| guided | surf λ10 | per-residue apolar penalty on exposed sites |
+| guided | agg λ10 | windowed (5-residue) exposed apolar penalty |
+| guided | charge λ+3 | constant per-AA charge tilt |
+| guided | surf10 / charge−2 | two-property tilt (acidic branch) |
+| guided | surf10 / charge+2 | two-property tilt (basic branch) |
+
+Sixteen designs per (arm, backbone), temperature 0.1, fixed seed. The main table below is this 16-design run; a
+predecessor run at 8 designs per cell is kept in `results/AGGREGATE.md` and is used only for the temperature ablation.
+
+### 3.3 Guidance: the AO-ARM closed form
+
+ProteinMPNN samples residues in a random order and conditions on any subset of known positions, i.e. it *is* an any-order autoregressive model. ProteinGuide's update for AO-ARMs multiplies the per-position categorical by a likelihood ratio. For a property that is linear in amino-acid composition, φ(a)=Σ_a n_a w_a, that ratio is position-independent:
+
+    log p̃(x_i=a|x_S) = log p_θ(a|x_S) − λ·w_a + const,
+
+so guidance is **exactly** a constant per-amino-acid logit bias — no predictor calls, no approximation. ProteinMPNN's sampler computes `softmax(logits/T + bias/T)`, hence we store `b = λ·T` to obtain an effective logit shift λ. Surface hydrophobicity uses a per-residue version, b_{i,a} = −λ·h_a·s_i, where s_i∈{0,1} marks exposure computed from the **input backbone** (Cα neighbour count, median split), never from the design. Multi-property arms add the biases.
+
+**Boundary.** Non-linear or neighbour-dependent objectives (aggregation patches beyond the windowed proxy, π-stacking, stability) need ProteinGuide's TAG approximation and are out of scope here.
+
+### 3.4 Metrics
+
+- **scTM**: TM-score of the ESMFold-refolded design against the input backbone, at valid sites.
+- **recovery**: identity to the native sequence.
+- **diversity**: mean pairwise Hamming within the design set of one (arm, backbone) cell (16 designs in the main run, 8 in the §4.1b ablation).
+- **controllability slope *k***: OLS slope of achieved property on requested λ.
+- **leakage**: Σ_{j≠target} |Δφ_j| normalised by |Δφ_target|.
+
+### 3.5 Statistical protocol
+
+Unit of analysis is the **backbone**, never the design. For every arm comparison we form per-backbone means, then a paired bootstrap over backbones (B = 10,000) and report the 95% percentile interval. Repeatability is estimated by re-running ProteinMPNN with a different sampling seed on all 35 backbones
+(same weights, same temperature), which bounds the resolution of every comparison. Designs are never pooled
+across backbones. Nine comparisons are made against one baseline, so we report raw bootstrap p-values **and**
+Holm-adjusted p-values and treat an effect as confirmed only if it survives Holm at alpha = 0.05.
+
+**Power.** The seed-1 replicate gives the paired per-backbone standard deviation of a null comparison directly,
+sd = 0.0240 scTM over 35 backbones. With that dispersion the minimum detectable effect at 80% power is
+**0.0114 scTM (1.35% relative)** for a single uncorrected comparison and **0.0147 scTM (1.74%)** once the
+Holm threshold for nine comparisons is applied. This number is the honest interpretation of every null result in
+this paper: the data exclude effects larger than about 0.015 scTM, not effects of zero. It also explains why the
+guided arms' point estimates (+0.003 to +0.009) cannot be called improvements, and why HyperMPNN's −0.064, which
+is four times the corrected threshold, is the only effect of a size this benchmark can resolve.
+
+---
+
+## 4. Results
+
+### 4.1 Main table (35 backbones, 5,936 designs)
+
+| Arm | n | surface apolar | aggregation 5-mer | net charge | pI | recovery | diversity | **scTM** |
+|---|---|---|---|---|---|---|---|---|
+| ProteinMPNN | 560 | 0.430 | 0.212 | +1.95 | 7.87 | 0.436 | 0.283 | 0.8444 |
+| ProteinMPNN (seed 1) | 560 | 0.434 | 0.212 | +1.89 | 7.82 | 0.437 | 0.288 | 0.8434 |
+| SolubleMPNN | 560 | 0.378 | 0.168 | −1.57 | 6.64 | 0.425 | 0.283 | 0.8457 |
+| HyperMPNN | 560 | 0.411 | 0.213 | +4.30 | 8.40 | **0.376** | 0.258 | **0.7809** |
+| MembraneMPNN (global) | 528 | 0.376 | 0.178 | +0.30 | 7.49 | 0.439 | 0.288 | 0.8748 |
+| LigandMPNN | 528 | 0.397 | 0.176 | −1.00 | 6.64 | 0.443 | 0.263 | 0.8717 |
+| guide surf λ10 | 528 | **0.259** | 0.120 | +1.72 | 7.87 | 0.446 | 0.272 | 0.8703 |
+| guide agg λ10 | 528 | 0.291 | **0.124** | **+1.96** | 7.97 | 0.448 | 0.280 | **0.8718** |
+| guide charge λ+3 | 528 | 0.413 | 0.206 | **−8.52** | 5.35 | 0.456 | 0.277 | 0.8618 |
+| guide surf10/charge−2 | 528 | 0.250 | 0.112 | **+12.83** | 9.94 | 0.444 | 0.276 | 0.8726 |
+| guide surf10/charge+2 | 528 | 0.258 | 0.120 | **−8.70** | 5.57 | 0.448 | 0.266 | 0.8671 |
+
+Folded backbones per arm: 35 for ProteinMPNN/SolubleMPNN/HyperMPNN, 33 for MembraneMPNN/LigandMPNN and the guided arms (two backbones failed to sample for those arms). All comparisons are paired, so the differing counts do not affect the intervals.
+
+**Repeatability.** Seed 0 → seed 1, same weights and temperature: ΔscTM = **−0.0010**, 95% CI [−0.0086, +0.0076] (35 backbones). This ±0.008 band is the resolution floor of the benchmark and the reason every comparison below is paired.
+
+**Paired cost of control (vs ProteinMPNN, 95% bootstrap CI over backbones)**
+
+| Arm | ΔscTM | CI | p (raw) | p (Holm) | targeted change | leakage |
+|---|---|---|---|---|---|---|
+| SolubleMPNN | +0.0013 | [−0.0118, +0.0169] | 0.89 | 1.00 | surface −12.1% | charge −3.5 |
+| **HyperMPNN** | **−0.0635** | **[−0.1259, −0.0117]** | **0.006** | **0.057** | surface −4.4% | charge +2.4 |
+| MembraneMPNN (global) | +0.0207 | [−0.0013, +0.0561] | 0.096 | 0.76 | surface −12.6% | charge −1.7 |
+| LigandMPNN | +0.0176 | [−0.0033, +0.0513] | 0.21 | 1.00 | surface −7.7% | charge −3.0 |
+| **guide surf λ10** | +0.0066 | [−0.0054, +0.0215] | 0.34 | 1.00 | surface **−39.8%** | charge −0.2 |
+| **guide agg λ10** | +0.0081 | [−0.0020, +0.0216] | 0.16 | 1.00 | aggregation **−42%** | charge 0.0 |
+| guide charge λ+3 | −0.0019 | [−0.0100, +0.0069] | 0.63 | 1.00 | charge **−10.5** | surface −4.0% |
+| guide surf10/charge−2 | +0.0089 | [−0.0057, +0.0278] | 0.30 | 1.00 | surface −41.9%, charge +10.9 | — |
+| guide surf10/charge+2 | +0.0034 | [−0.0116, +0.0219] | 0.74 | 1.00 | surface −40.0%, charge −10.7 | — |
+
+**What "zero cost" means quantitatively.** The paired upper 95% confidence limits of the five guided arms are
++0.007 to +0.028 scTM. We can therefore exclude a foldability cost larger than **0.03 scTM (about 3.5% relative)**
+for any guided arm, while their point estimates run *above* the baseline. "Zero cost" is shorthand for that bound,
+not for a null effect.
+
+**Diversity is matched and does not explain the result.** Across the ten arms the measured diversity spans only
+0.256 to 0.292, and it correlates *positively* with scTM (r = +0.61 across arms): the arms that fold better are also
+the more diverse ones, so no arm is buying quality with diversity. Comparisons are therefore already at matched
+diversity and an explicit S@D curve would not change the ordering.
+
+**Multiple comparisons matter here.** With ten arms and therefore nine comparisons against one baseline, one CI excludes zero before
+correction and **none survives Holm** (HyperMPNN raw p = 0.006, Holm p = 0.057; MembraneMPNN, which excluded zero
+at 8 designs per cell, does not at 16, raw p = 0.096). We therefore read these as effects of interest rather than
+confirmed differences, and the same rule is applied everywhere in this paper.
+
+With that caveat the pattern is still clear. **HyperMPNN**, the thermophile-retrained model, carries the only negative
+point estimate of any arm: **−0.0635 scTM** (CI [−0.1259, −0.0117]) and a 14% relative recovery loss for a 4.4%
+surface reduction. **MembraneMPNN(global)** — conditioning on a label rather than retraining — has the largest
+positive estimate (+0.0207), although its interval now contains zero.
+The guided arms move the target property 3–9× further than any published model **and** stay on the zero-cost line.
+
+The honest reading is a **trade-off in the arm family, not a proven winner**: retraining buys the least property
+movement per unit of quality risk, conditioning buys a little with no risk, and closed-form guidance buys the most
+with no measurable risk. Only the last comparison is large enough to be insensitive to correction.
+
+![Figure 2](figs/fig2_property_vs_sctm.png)
+
+*Figure 2. Paired ΔscTM versus Δ surface hydrophobicity. Grey band: reproducible seed-to-seed noise (±0.008). All arms sit on the zero-cost line; guided arms (blue) move three times further left than published models (red).*
+
+### 4.2 Two properties, independently controlled
+
+On a 7-backbone pilot we swept a 3×3 grid of surface λ ∈ {0,5,10} against charge λ ∈ {−2,0,+2} (432 designs, 432
+folds). Rows move surface apolarity while charge barely changes, columns do the converse: the axes are close to
+orthogonal, and scTM stays in 0.9229–0.9348 across the whole plane (Figure 1 and Table B.2). The 35-backbone table
+reproduces this (surf10/charge−2 vs surf10/charge+2: surface 0.250 vs 0.258, charge +12.83 vs −8.70).
+
+![Figure 1](figs/fig1_control_plane.png)
+
+*Figure 1. The 3×3 control plane (filled circles, coloured by scTM) versus published models (open red squares), each of which is a single point.*
+
+### 4.3 Controllability slope and leakage
+
+The slope *k* is measured on the full benchmark, not a pilot. We swept the surface objective over
+λ ∈ {2, 5, 10, 20} with 16 designs per cell on all 35 backbones (560 designs per λ, 2,240 designs, all folded):
+
+| λ | surface apolar | aggregation 5-mer | net charge | scTM | ΔscTM vs ProteinMPNN [95% CI] |
+|---|---|---|---|---|---|
+| 2 | 0.368 | 0.171 | +2.08 | 0.8472 | +0.0028 [−0.0006, +0.0067] |
+| 5 | 0.308 | 0.136 | +1.60 | 0.8472 | +0.0028 [−0.0054, +0.0123] |
+| 10 | 0.253 | 0.114 | +1.52 | 0.8507 | +0.0062 [−0.0051, +0.0207] |
+| 20 | **0.178** | 0.094 | +1.74 | 0.8471 | +0.0027 [−0.0133, +0.0218] |
+
+Fitting a line per backbone (OLS over the four λ values) and averaging over backbones gives
+**k_surface = −0.01005 surface-apolar fraction per λ unit**, 95% bootstrap CI [−0.01113, −0.00905], with mean
+per-backbone R² = **0.940** and a usable fit on 35 of 35 backbones. One λ unit therefore buys about one percentage
+point of surface apolarity, and the relation is linear over a factor-of-ten range of control strength: λ=20 reaches
+0.178, a **58.6% relative reduction** from the ProteinMPNN baseline of 0.430.
+
+The corresponding slope for foldability is **k_scTM = +0.00001 scTM per λ unit** (CI [−0.00072, +0.00083], p = 0.98).
+Foldability is flat across the entire sweep, and no arm's interval at any λ excludes zero. This is the quantitative
+form of "control is free": not that one operating point happens to be cheap, but that the cost stays flat while the
+targeted property moves by a factor of two.
+
+**The exposure mask is load-bearing.** A control experiment at λ=20 applies the same apolar penalty to *all*
+positions instead of only the less-buried half. It controls the target somewhat better (surface 0.159 vs 0.178,
+paired Δ = −0.019; aggregation 0.028 vs 0.094) but pays for it: **ΔscTM = −0.0325** against the masked arm
+(95% CI [−0.0748, −0.0019], p = 0.028), and it leaks composition (net charge +3.28 vs +1.74, pI 8.29 vs 7.96). The
+position-specific part of the reward is therefore what keeps control from damaging foldability, and a benchmark that
+only measured the targeted property would have scored the worse method as better.
+
+**Leakage is a property of the reward's weight vector, not of the model.** Kyte–Doolittle assigns negative weights
+to K and R, so optimising GRAVY necessarily loads positive charge: at λ=4 on the pilot set, GRAVY is −1.63 with net
+charge +9.6 and pI 9.8, while scTM stays at 0.926. The aggregation reward, whose weight vector is nearly orthogonal
+to charge, leaks 0.0 units. Surface targeting leaks into aggregation monotonically (0.171 → 0.094 across the sweep)
+because the two penalties share the apolar residue set, but leaves charge and pI near the baseline.
+
+![Figure 3](figs/fig3_leakage.png)
+
+*Figure 3. Targeted gain versus charge leakage for the four published arms plus the two surface/aggregation guided arms. Published models leak 1.7 to 3.5 charge units for a 4 to 13% surface gain; the aggregation arm leaks 0.0 for a 42% aggregation gain.*
+
+### 4.4 Oracle agreement: the conclusion holds, the ranking does not
+
+We refolded 9 arms × 6 backbones × 2 designs (108 requested, 104 folded) with **Protenix-2** in single-sequence mode (`--use_msa False`), an architecture unrelated to ESMFold.
+
+Per-arm values for both oracles are in Table B.3. Three observations:
+1. **Absolute scale differs by 0.15** (ESMFold ≈0.93, single-sequence Protenix ≈0.72–0.81), so scTM is not comparable across oracles.
+2. **Arm ranking is essentially unrelated**: Spearman across the 9 arms = **−0.18** (p = 0.64) — the two oracles do not rank the arms consistently on this subset.
+3. **The claim survives**: under Protenix *every* arm beats vanilla (+0.01 to +0.08), with the two guidance arms on top; under ESMFold every arm is within ±0.008 of vanilla. "Control does not cost foldability" is oracle-robust even though "which arm is best" is not.
+
+Per-design correlation is negative (n = 98, Pearson −0.45): ESMFold's scores are compressed at the 0.92–0.94 ceiling,
+so its residual ordering is noise. The Protenix run is single-sequence (no MSA), a deliberately cheap usage; it tests
+direction, not ranking.
+
+### 4.5 Per-backbone heterogeneity: arm means hide bimodal failure
+
+Averaging over 35 backbones is a lossy summary. HyperMPNN differs from ProteinMPNN by **−0.005 on the median
+backbone** but **−0.064 on average**: 26 of 35 backbones sit within ±0.05, while three collapse completely — 1SRL
+0.220 vs 0.773, 1TIT 0.230 vs 0.862, 3PGK 0.164 vs 0.756 — and carry 65% of the arm's total absolute change. Removing
+them brings the mean to −0.014. These are not degenerate samples: all sixteen designs per cell are unique and their
+composition entropy (3.3–4.0 bits) matches ProteinMPNN on the same backbones.
+
+Two consequences. A per-arm mean is the wrong summary statistic for a family with bimodal failure, which is why we
+release the full 35 × 10 matrix; and 13 of 35 backbones score above 0.92 for every arm with an arm-to-arm spread of
+0.01–0.03, so half of this benchmark cannot discriminate and the arm signal comes from the rest.
+
+### 4.6 The benchmark is also an experimental design
+
+*How* a benchmark spends its refolding budget decides what it can see, and that choice is usually not discussed.
+
+A two-way decomposition of the 31 × 10 scTM matrix places the arm main effect at **3.8%** of the variance, the
+backbone effect at **73.9%**, and the interaction at **22.3%** (interaction mean square 0.0037 against a within-cell
+noise mean square of 0.00016; F = 22.6). Which model you choose is a sixth as influential as which backbone you
+choose, so a leaderboard built from arm means mostly reports backbone difficulty.
+
+Simulating eight designs over five budgets (2,000 draws each; the variance model is fitted to the measured
+within-cell standard deviations and the reference truth is the full 16-design estimate; Figure B.2) gives three
+results:
+
+1. **Allocation, not repetition, controls precision.** Allocating in proportion to each backbone's contrast variance
+   reaches a 95% CI half-width of 0.0074 — the Holm-corrected MDE of §3.5 — at **157 folds per arm**, against **373**
+   for uniform allocation: the same estimand at **2.4× lower cost** (212 folds, 1.8×, if σᵢ must be estimated from a
+   two-design pilot).
+2. **Selection controls bias, and budget does not fix it.** The HyperMPNN effect estimated from the twelve most
+   discriminating backbones is **−0.111 at every budget** from 31 to 496 folds per arm. The symmetric error is
+   worse: the thirteen least discriminating backbones give the tightest interval in the study (half-width 0.0014)
+   with bias **+0.071** and rank recovery 0.34.
+3. **The number of backbones is a hard floor.** A random twelve-backbone design is unbiased but never falls below
+   half-width **0.0245**, because the effective sample is capped by the number of independent backbones. Stratifying
+   by *effect size* rather than *variance* gave no gain over uniform allocation (372 against 373 folds).
+
+---
+
+## 5. Discussion
+
+**Why is control nearly free?** The properties are linear in composition, so guidance only re-weights first moments at
+each position; it does not move the backbone-conditioned high-density region. The property-quality coupling we measure
+between designs is positive (GRAVY vs scTM +0.61) but the range we move (ΔGRAVY ≈ 0.4) is small against between-design
+dispersion, so no second-order collapse occurs.
+
+**When does it stop being free?** Pushing a property strongly coupled to quality (GRAVY at λ=4 lowers scTM to 0.9257;
+λ=8 yields unfolded sequences), or pushing one whose weight vector correlates with another (GRAVY → +20 charge).
+Controllability is a property of the (objective × weight vector) pair, not of the model.
+
+**Implications.** For weakly coupled properties (surface hydrophobicity, net charge) retraining is unnecessary: the
+closed-form tilt is larger, reversible and cheaper. For strongly coupled objectives (stability, expression) a prior
+shift or RL is still required. In both cases acceptance must report the properties that were *not* requested.
+
+### 5.1 Constraint-aware control, and the price of a bound
+
+The protocol of §4.6 says what to measure; it also says what a method should optimise: move the target, respect the
+others. The closed form answers the first half only, and §4.3 shows the consequence — a GRAVY tilt loads positive
+charge because its weight vector is negative on K and R. That failure is structural, so we test whether it can be
+bounded without giving up the target.
+
+The constrained optimum of a composition-linear reward under a composition-linear constraint is still a constant
+per-amino-acid tilt, *b* = λ w_target − μ w_constraint, so the only new object is the multiplier μ, which a batch-feedback
+controller solves on the sampler (four batches per backbone; the achieved charge updates μ). Setting as in §4.1 but on
+33 of the 35 backbones (1TEN is excluded by its documented bias-length mismatch and one target failed generation),
+target GRAVY at λ=4, charge budget one unit per 100 residues: unconstrained, GRAVY moves −1.52 and charge **+10.46**; with μ
+solved, GRAVY moves −1.23 and charge **−0.37** (Table B.6). The bound works where it is imposed: leakage falls from
++10.5 to −0.4 at 81% of the targeted movement, and bounding it recovers 0.026 scTM over the unconstrained arm — charge
+loading was costing structure.
+
+---
+
+## 6. Limitations---
+
+## 6. Limitations
+
+One regime (35 soluble monomers, one temperature), composition-linear objectives only, two computational oracles and
+no wet lab; effects below the 0.008 scTM floor are unresolved, and 1TEN carries an alignment artefact worth about
++0.015 to two arms. The itemised list is in Appendix D.
+
+---
+
+---
+
+## Appendix A — Property definitions
+
+- **Net charge @ pH 7.4**: Henderson–Hasselbalch over D/E/C/Y/H/K/R with standard pKa, plus termini, divided by length.
+- **pI**: bisection root of the charge curve.
+- **GRAVY**: Kyte–Doolittle mean.
+- **Surface apolar fraction**: exposure from the *input* backbone (CA neighbours within 10 Å; the less-buried half of residues counts as exposed); fraction of {G,P,A,V,I,L,M,F,W,Y} at exposed sites.
+  *Validation*: against a Shrake–Rupley SASA computed on N/CA/C/O with a 1.4 Å probe, the CA-burial exposure
+  agrees on 65–76% of residues (chance 50%) and Spearman-correlates with real SASA at ρ = −0.38 to −0.59 on the
+  six backbones tested. The proxy is therefore informative but coarse, and absolute surface numbers should not be
+  compared with SASA-based hydrophobicity scores such as SAP.
+- **Aggregation 5-mer fraction**: fraction of 5-residue windows that are ≥80% apolar.
+- **Recovery**: identity to the native sequence at aligned positions.
+- **Diversity**: mean pairwise Hamming distance over the designs of one (arm, backbone) cell (16 in the main run).
+
+---
+
+## Appendix B — Additional tables
+
+**Table B.1 Composition of the 35-backbone set.**
+
+| property | value |
+|---|---|
+| backbones | 35 |
+| length | median 91, mean 133, range 56–415 |
+| length bins | <100 aa: 19 · 100–200: 9 · 200–300: 4 · 300–500: 3 |
+| experimental method | X-ray 30, NMR 5 |
+| X-ray resolution | median 1.80 Å, range 1.00–2.70 Å |
+
+![Figure B.1](figs/fig1_control_plane.png)
+
+*Figure B.1. The 3×3 control plane: filled circles are the guided grid, coloured by scTM; open red squares are the published models, each a single point.*
+
+**Table B.2 The 3×3 control plane (7 backbones, 432 designs).** Cells are surface apolar fraction / net charge;
+scTM is 0.9229–0.9348 across the plane. Rows move surface apolarity and leave charge roughly unchanged; columns do
+the converse.
+
+| surf λ \ charge λ | −2 | 0 | +2 |
+|---|---|---|---|
+| 0 | 0.376 / +7.33 | 0.404 / +0.41 | 0.398 / −5.01 |
+| 5 | 0.305 / +7.65 | 0.307 / −0.38 | 0.311 / −6.80 |
+| 10 | 0.257 / +8.49 | 0.254 / +1.10 | 0.261 / −6.56 |
+
+**Table B.3 Oracle comparison on the same 104 folded structures.**
+
+| Arm | Protenix-2 scTM | Δ vs vanilla | ESMFold Δ (same subset) |
+|---|---|---|---|
+| vanilla | 0.7238 | — | — |
+| SolubleMPNN | 0.7877 | +0.0639 | −0.0044 |
+| MembraneMPNN (global) | 0.7332 | +0.0094 | −0.0078 |
+| LigandMPNN | 0.7383 | +0.0145 | −0.0027 |
+| guide surf λ10 | **0.8050** | **+0.0812** | −0.0039 |
+| guide agg λ10 | 0.7936 | +0.0698 | −0.0023 |
+| guide charge λ+3 | 0.7775 | +0.0537 | −0.0006 |
+| guide surf10/charge−2 | 0.7797 | +0.0559 | −0.0066 |
+| guide surf10/charge+2 | 0.7747 | +0.0509 | −0.0035 |
+
+### B.4 Temperature ablation: diversity is the real axis
+
+The main table sits at one temperature. Re-running the surface-guided arm at T = 0.3 (33 backbones, 8 designs per
+cell, 264 folds) raises diversity from 0.277 to **0.390** — the same direction ProteinMPNN moves with temperature —
+and simultaneously lets guidance reach **−70% surface apolar and −59% aggregation**. The paired cost of moving from
+T=0.1 to T=0.3 inside the arm is ΔscTM = −0.0114 (95% CI [−0.0228, +0.0016]).
+
+That is a genuine quality-diversity trade *within* the arm, and it makes the comparison unambiguous: at T=0.3 the
+guided design set has higher diversity than the unguided baseline and higher scTM at once (0.390 and 0.8608 against
+0.278 and 0.8434). For a model family where diversity is a control variable rather than a nuisance, this is why we
+report the (diversity, scTM, property) surface instead of a single operating point.
+
+**Table B.4 Temperature ablation of the surface-guided arm (33 backbones, 8 designs per cell).** The T=0.1 rows are
+the 8-design reference run, not the 16-design main table.
+
+| arm | diversity | scTM | surface apolar | aggregation 5-mer | recovery |
+|---|---|---|---|---|---|
+| ProteinMPNN (T=0.1, 8 designs) | 0.278 | 0.8434 | 0.438 | 0.217 | 0.439 |
+| guide surf λ10 (T=0.1) | 0.277 | 0.8721 | 0.259 | 0.122 | 0.448 |
+| **guide surf λ10 (T=0.3)** | **0.390** | **0.8608** | **0.133** | **0.089** | 0.411 |
+
+**Table B.5 Per-backbone heterogeneity of the paired ΔscTM.**
+
+| arm | median per-backbone ΔscTM | mean ΔscTM | mean excluding collapses | max per-backbone collapse |
+|---|---|---|---|---|
+| SolubleMPNN | −0.001 | +0.0013 | — | 0.15 |
+| **HyperMPNN** | **−0.005** | **−0.0635** | **−0.0140** | **0.63** |
+| MembraneMPNN (global) | −0.001 | +0.0207 | — | 0.49 |
+| LigandMPNN | +0.002 | +0.0176 | — | 0.50 |
+| guide surf λ10 | +0.001 | +0.0066 | — | 0.18 |
+| guide agg λ10 | +0.001 | +0.0081 | — | 0.16 |
+| guide charge λ+3 | −0.001 | −0.0019 | — | 0.09 |
+
+---
+
+## Appendix C — Reproducibility and data availability
+
+- Code: `prep_targets.py`, `guided_run.py`, `bench30_grid.py`, `agg_grid.py`, `dev_fold.py`, `analyze_bench30.py`, `px_batch.py`, `px_eval.py`, `design_study.py` (construction simulation), `ccg_run.py` and `ccg_aggregate.py` (constraint-aware guidance).
+- Data: `runs/bench30_p16/{arm}/{backbone}/seqs/*.fa` (5,936 designs) and `results/p16/AGGREGATE_P16.md` (the 16-design aggregate that every §4.1 number comes from), plus the 8-design predecessor `runs/bench30/{arm}/{backbone}/seqs/*.fa` (2,688 designs) used for the §4.1b ablation, `results/b30_designs.tsv` (the full per-design matrix: arm × backbone × design with properties, recovery and diversity, the source of every per-backbone number in §4.5), `runs/px/px_scTM.tsv` (Protenix fold-ins), plus `results/AGGREGATE.md` (deduplicated aggregate with paired bootstrap and Holm columns).
+- Backbone list: `data/targets30.txt`.
+- Environment: Python 3.11, torch 2.2.2, fair-esm ESMFold v1 with a vendored openfold (three patches documented in the repository), Protenix-2 in its own environment with `--use_msa False`.
+- Dataset documentation: `DATASHEET.md`; artifact entry point: `README.md` (setup, reproduction order, known pitfalls); runtime pins: `requirements.txt`; licence: `LICENSE` (code MIT, text and figures CC BY 4.0).
+- Evaluation harness used for the second oracle: Protenix-2 with `--use_msa False`; per-sequence fold-ins in `results/px_scTM.tsv`.
+- Figures: `figs/fig1_control_plane.png`, `figs/fig2_property_vs_sctm.png`, `figs/fig3_leakage.png`.
+
+---
+
+## Appendix D — Itemised limitations
+
+1. **Properties and structures**: only composition-linear objectives, so the closed form applies (aggregation is a
+   windowed exposure proxy, not a learned predictor); guidance through a learned predictor and non-linear objectives
+   are untested. The 35 backbones are all soluble monomers (no complexes, no membrane proteins, one temperature) and
+   skew small: 19 of 35 are under 100 residues and 5 are NMR, so absolute scTM is optimistic for the 150–300 residue
+   regime.
+2. **Oracles**: ESMFold v1 primary, single-sequence Protenix-2 as check; both weaker than the ESMFold2/Boltz-2 setting
+   of recent design papers, and they disagree feature-wise.
+3. **Power**: 16 designs per (arm, backbone) and a ±0.008 seed-to-seed floor; smaller effects are unresolved. Only
+   ProteinMPNN was replicated across seeds, and the temperature ablation (Appendix B.4) uses the 8-design run.
+4. **No wet lab**: every property is a computational proxy; published sequence-side solubility predictors correlate
+   weakly with measured yield (r ≤ 0.32).
+5. **One alignment artefact**: on 1TEN the ProteinMPNN-family arms emit 90 residues against an 89-Cα reference and
+   collapse to ~0.44 while the LigandMPNN arms score 0.94 there. It is identical in both runs, so not a regression,
+   but it inflates the two LigandMPNN arms' paired means by ~+0.015; excluding 1TEN, MembraneMPNN falls from +0.021 to
+   +0.006 (CI [−0.003, +0.018]) and LigandMPNN from +0.018 to +0.003. We therefore do not claim a membrane or ligand
+   scTM gain.
+
+**Table B.6 Constraint-aware guidance on a deliberately adversarial objective (33 backbones, 16 designs per cell).**
+The constraint holds at the arm level: 20 of 33 backbones stay inside the per-residue charge budget, because net charge
+varies by several units between designs, so a bound applies to the quantity the benchmark reports rather than to
+individual designs.
+
+| arm | ΔGRAVY | Δ net charge | mean scTM | ΔscTM vs ProteinMPNN [95% CI] |
+|---|---|---|---|---|
+| unconstrained GRAVY λ=4 | −1.52 | **+10.46** | 0.796 | **−0.068** [−0.128, −0.018] |
+| constraint-aware (μ solved) | −1.23 | **−0.37** | 0.821 | **−0.042** [−0.084, −0.008] |
+| retained target movement | **81%** | leakage cut **96%** | — | **+0.026 recovered** |
+
+![Figure B.2](figs/fig4_design_study.png)
+
+*Figure B.2. Benchmark construction as an experimental-design problem. Left: precision per folding budget. Middle: rank
+recovery. Right: bias of the HyperMPNN effect. Allocation controls variance, selection controls bias.*

@@ -137,7 +137,10 @@ surface instead of a single operating point.
   \footnotesize
   \setlength{\tabcolsep}{3pt}
   \caption{\textbf{Constraint-aware guidance on a deliberately adversarial
-  objective (33 backbones, 16 designs per cell).}}
+  objective (33 backbones, 16 designs per cell).} The constraint holds at the arm
+  level: 20 of 33 backbones stay inside the per-residue charge budget, because net
+  charge varies by several units between designs, so a bound applies to the
+  quantity the benchmark reports rather than to individual designs.}
   \label{tab:ccg}
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
@@ -150,3 +153,12 @@ surface instead of a single operating point.
     \bottomrule
   \end{tabular}
 \end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figs/fig4_design_study.png}
+\caption{\textbf{Benchmark construction as an experimental-design problem.}
+Left: precision per folding budget. Middle: rank recovery. Right: bias of the
+HyperMPNN effect. Allocation controls variance, selection controls bias.}
+\label{fig:design-appendix}
+\end{figure}

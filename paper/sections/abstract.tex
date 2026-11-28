@@ -36,11 +36,12 @@ oracle shifts absolute scTM by 0.15 and does not preserve the arm ranking
 (Spearman $-0.18$ over nine arms), so single-leaderboard reporting is not
 defensible.
 We release the per-design matrix, aggregate intervals with an explicit minimum
-detectable effect of 0.0147 scTM after correction, and a reproduction artifact.
-A design study shows that budget allocation matters as much as measurement:
-variance-proportional allocation reaches the same resolution at $2.4\times$
-lower cost, while selection-based designs are irreparably biased.
-The actionable recommendation is to report control curves and per-backbone
-tails rather than arm means, and to state the practical equivalence bound
-instead of ``no significant difference''.
+detectable effect of 0.0147 scTM, and a reproduction artifact. Budget allocation
+matters as much as measurement: variance-proportional allocation reaches the same
+resolution at $2.4\times$ lower cost, while selection-based designs are
+irreparably biased. The protocol also points at a method: one scalar multiplier
+per constraint cuts charge leakage by 96\% while retaining 81\% of the targeted
+movement. The recommendation is to report control curves and per-backbone tails
+rather than arm means, and to state a practical equivalence bound instead of
+``no significant difference''.
 \end{abstract}

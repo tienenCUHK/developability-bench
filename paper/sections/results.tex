@@ -260,9 +260,8 @@ from the rest.
 \subsection{The benchmark is also an experimental design}
 \label{sec:design}
 
-Every comparison above uses a fixed set of 35 backbones. \emph{How} a benchmark
-spends its refolding budget decides what it can see, and that choice is usually
-not discussed.
+\emph{How} a benchmark spends its refolding budget decides what it can see, and
+that choice is usually not discussed.
 
 A two-way decomposition of the $31 \times 10$ scTM matrix places the arm main
 effect at \textbf{3.8\%} of the variance, the backbone effect at
@@ -271,17 +270,12 @@ effect at \textbf{3.8\%} of the variance, the backbone effect at
 model you choose is a sixth as influential as which backbone you choose, so a
 leaderboard built from arm means mostly reports backbone difficulty.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.52\linewidth]{figs/fig4_design_study.png}
-\caption{Benchmark construction as an experimental-design problem. Left:
-precision per folding budget. Middle: rank recovery. Right: bias of the
-HyperMPNN effect. Allocation controls variance, selection controls bias.}
-\label{fig:design}
-\end{figure*}
 
-Simulating eight designs over five budgets (2{,}000 draws each) gives three
-results:
+
+Simulating eight designs over five budgets (2{,}000 draws each; the variance
+model is fitted to the measured within-cell standard deviations and the
+reference truth is the full 16-design estimate; Figure~\ref{fig:design-appendix})
+gives three results:
 
 \begin{enumerate}
 \item \textbf{Allocation, not repetition, controls precision.} Allocating in

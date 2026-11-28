@@ -37,14 +37,10 @@ composition-linear constraint is still a constant per-amino-acid tilt,
 $b = \lambda w_{\text{target}} - \mu w_{\text{constraint}}$, so the only new object
 is the multiplier $\mu$, which a batch-feedback controller solves on the sampler
 (four batches per backbone; the achieved charge updates $\mu$). Setting as in
-\S\ref{sec:main-table}, target GRAVY at $\lambda{=}4$, charge budget one unit per
-100 residues: unconstrained, GRAVY moves $-1.52$ and charge $\bm{+10.46}$; with
+\S\ref{sec:main-table} but on 33 of the 35 backbones (1TEN is excluded by its
+documented bias-length mismatch and one target failed generation), target GRAVY at
+$\lambda{=}4$, charge budget one unit per 100 residues: unconstrained, GRAVY moves $-1.52$ and charge $\bm{+10.46}$; with
 $\mu$ solved, GRAVY moves $-1.23$ and charge $\bm{-0.37}$
-(Table~\ref{tab:ccg}). The bound works where it is imposed: mean charge leakage falls from $+10.5$ to
-$-0.4$ while 81\% of the GRAVY movement survives, and bounding it also recovers
-0.026 scTM relative to the unconstrained arm. Charge loading was itself costing
-structure, so the constraint is not purely a restriction --- it is a correction.
-
-Per backbone it is imperfect (20 of 33 inside the budget) because the design-level
-spread of net charge is several units; a constraint holds on the reported
-quantity, not on individual designs.
+(Table~\ref{tab:ccg}). The bound works where it is imposed: leakage falls from
+$+10.5$ to $-0.4$ at 81\% of the targeted movement, and bounding it recovers
+0.026 scTM over the unconstrained arm --- charge loading was costing structure.
