@@ -1,0 +1,10 @@
+{
+ "neyman_all": 157.0,
+ "pilot_neyman": 212.0,
+ "random_k": null,
+ "saturated_only": null,
+ "strat_prop": 372.0,
+ "strat_two_stage": 283.0,
+ "top_k_spread": null,
+ "uniform_all": 373.0
+}

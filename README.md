@@ -24,6 +24,8 @@ data/
                           exposure-mask-vs-global ablation, with aggregates
   AGGREGATE.md            the 8-design predecessor run (used only for the
                           temperature ablation in the paper)
+  design_study/           benchmark-construction simulation: how to split a fixed
+                          folding budget across backbones and designs (REPORT.md)
   px_scTM.tsv             second-oracle scTM from Protenix-2 single-sequence refolding
 code/             sampling, refolding, analysis, aggregation and figure scripts
 DATASHEET.md      dataset documentation
