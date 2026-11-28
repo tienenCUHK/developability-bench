@@ -24,6 +24,14 @@
   \end{tabular}
 \end{table}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figs/fig1_control_plane.png}
+\caption{The $3\times3$ control plane: filled circles are the guided grid,
+coloured by scTM; open red squares are the published models, each a single point.}
+\label{fig:control-plane-appendix}
+\end{figure}
+
 \begin{table}[H]
   \centering
   \small
@@ -120,6 +128,25 @@ surface instead of a single operating point.
     guide surf $\lambda$10 & $+0.001$ & $+0.0066$ & --- & 0.18 \\
     guide agg $\lambda$10 & $+0.001$ & $+0.0081$ & --- & 0.16 \\
     guide charge $\lambda{+}3$ & $-0.001$ & $-0.0019$ & --- & 0.09 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{\textbf{Constraint-aware guidance on a deliberately adversarial
+  objective (33 backbones, 16 designs per cell).}}
+  \label{tab:ccg}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    arm & $\Delta$GRAVY & $\Delta$ net charge & mean scTM & $\Delta$scTM vs ProteinMPNN [95\% CI] \\
+    \midrule
+    unconstrained GRAVY $\lambda{=}4$ & $-1.52$ & \textbf{+10.46} & 0.796 & \textbf{$-0.068$} $[-0.128, -0.018]$ \\
+    constraint-aware ($\mu$ solved) & $-1.23$ & \textbf{$-0.37$} & 0.821 & \textbf{$-0.042$} $[-0.084, -0.008]$ \\
+    \midrule
+    retained target movement & \textbf{81\%} & leakage cut \textbf{96\%} & --- & \textbf{+0.026 recovered} \\
     \bottomrule
   \end{tabular}
 \end{table}

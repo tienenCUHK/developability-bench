@@ -119,25 +119,21 @@ insensitive to correction.
 \subsection{Two properties, independently controlled}
 \label{sec:control-plane}
 
-On a 7-backbone pilot ($3\times3$ grid of surface
-$\lambda \in \{0,5,10\}$ $\times$ charge $\lambda \in \{-2,0,+2\}$, 432 designs,
-432 folds):
+On a 7-backbone pilot we swept a $3\times3$ grid of surface $\lambda \in \{0,5,10\}$
+against charge $\lambda \in \{-2,0,+2\}$ (432 designs, 432 folds). Rows move
+surface apolarity while charge barely changes, columns do the converse: the axes
+are close to orthogonal, and scTM stays in 0.9229--0.9348 across the whole plane
+(Figure~\ref{fig:control-plane} and Table~\ref{tab:control-plane}). The
+35-backbone table reproduces this (surf10/charge$-2$ vs surf10/charge$+2$:
+surface 0.250 vs 0.258, charge $+12.83$ vs $-8.70$).
 
-The full $3\times3$ grid of achieved (surface apolar, net charge) pairs is in
-Table~\ref{tab:control-plane}; scTM across the whole plane stays in
-0.9229--0.9348. Rows are nearly horizontal and columns nearly vertical: the two
-axes are close to orthogonal. Table~\ref{tab:main} reproduces this
-(surf10/charge$-2$ vs surf10/charge$+2$: surface 0.250 vs 0.258, charge $+12.83$
-vs $-8.70$).
-
-\setcounter{figure}{0}
-\begin{figure*}[htbp]
-  \centering
-  \includegraphics[width=0.62\linewidth]{figs/fig1_control_plane.png}
-  \caption{The $3\times3$ control plane (filled circles, coloured by scTM)
-  versus published models (open red squares), each of which is a single point.}
-  \label{fig:control-plane}
-\end{figure*}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{figs/fig1_control_plane.png}
+\caption{The $3\times3$ control plane (filled circles, coloured by scTM) versus
+published models (open red squares), each of which is a single point.}
+\label{fig:control-plane}
+\end{figure}
 
 \subsection{Controllability slope and leakage}
 \label{sec:slope-leakage}
@@ -246,36 +242,20 @@ cheap and degraded usage; it is used only to test direction, not to rank.
 \subsection*{4.5 Per-backbone heterogeneity: arm means hide bimodal failure}
 \label{sec:heterogeneity}
 
-Averaging over 35 backbones is a lossy summary, and the loss matters here.
+Averaging over 35 backbones is a lossy summary. HyperMPNN differs from
+ProteinMPNN by \textbf{$-0.005$ on the median backbone} but \textbf{$-0.064$ on
+average}: 26 of 35 backbones sit within $\pm 0.05$, while three collapse
+completely --- 1SRL 0.220 vs 0.773, 1TIT 0.230 vs 0.862, 3PGK 0.164 vs 0.756 ---
+and carry 65\% of the arm's total absolute change. Removing them brings the mean to
+$-0.014$. These are not degenerate samples: all sixteen designs per cell are
+unique and their composition entropy (3.3--4.0 bits) matches ProteinMPNN on the
+same backbones.
 
-(Per-arm medians, means and worst-case collapses are in
-Table~\ref{tab:heterogeneity}; the paragraphs below use them.)
-
-
-HyperMPNN is the clearest case. On the \textbf{median backbone it differs from
-ProteinMPNN by $\bm{-0.005}$}, and 26 of 35 backbones sit within $\pm 0.05$. But
-three backbones collapse completely: 1SRL 0.220 vs 0.773, 1TIT 0.230 vs 0.862,
-3PGK 0.164 vs 0.756. The mean $-0.064$ is therefore not ``a small uniform loss'';
-it is \textbf{no change on most backbones plus catastrophic failure on 3 of 35},
-and removing those three collapses brings the mean to $-0.014$. These are not
-degenerate samples: all sixteen designs per cell are unique and their composition
-entropy (3.3--4.0 bits) is indistinguishable from ProteinMPNN on the same
-backbones, so the collapse is a property of the thermophile-trained prior on
-these folds, not a sampling artefact.
-
-Two consequences for benchmarking. First, \textbf{a per-arm mean is the wrong
-summary statistic} for a model family where failure is bimodal; a benchmark
-should report the per-backbone tail, which is why we release the full
-$35 \times 10$ matrix (\texttt{results/b30\_designs.tsv}) instead of only the
-aggregate. Second, \textbf{half of this benchmark has no discriminating power}:
-13 of 35 backbones score above 0.92 for every arm with an arm-to-arm spread of
-0.01--0.03, so any conclusion about arm differences comes from the roughly 15
-backbones below 0.92.
-
-The guided arms are the flattest: their median per-backbone change is
-$\leq 0.002$ and their worst case is 0.18, an order of magnitude smaller than
-the retrained or conditioned models. Whatever the guidance does, it does it
-evenly.
+Two consequences. A per-arm mean is the wrong summary statistic for a family with
+bimodal failure, which is why we release the full $35 \times 10$ matrix; and 13 of
+35 backbones score above 0.92 for every arm with an arm-to-arm spread of
+0.01--0.03, so half of this benchmark cannot discriminate and the arm signal comes
+from the rest.
 
 \subsection{The benchmark is also an experimental design}
 \label{sec:design}
@@ -293,7 +273,7 @@ leaderboard built from arm means mostly reports backbone difficulty.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.70\linewidth]{figs/fig4_design_study.png}
+\includegraphics[width=0.52\linewidth]{figs/fig4_design_study.png}
 \caption{Benchmark construction as an experimental-design problem. Left:
 precision per folding budget. Middle: rank recovery. Right: bias of the
 HyperMPNN effect. Allocation controls variance, selection controls bias.}
@@ -322,9 +302,3 @@ twelve-backbone design is unbiased but never falls below half-width
 independent backbones. Stratifying by \emph{effect size} rather than
 \emph{variance} gave no gain over uniform allocation (372 against 373 folds).
 \end{enumerate}
-
-The protocol follows: pilot two designs per (arm, backbone), estimate
-$\sigma_i$, allocate the rest in proportion to $\hat{\sigma}_i$ while keeping every
-backbone, and report the unbiased effect estimate separately from any ranking
-computed on the informative subset, since ranking and estimation need different
-designs.
