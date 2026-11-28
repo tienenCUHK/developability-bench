@@ -65,6 +65,25 @@
     \bottomrule
   \end{tabular}
 \end{table}
+\subsection*{B.4 Temperature ablation: diversity is the real axis}
+\label{app:temperature}
+
+The main table sits at one temperature. Re-running the surface-guided arm at
+$T = 0.3$ (33 backbones, 8 designs per cell, 264 folds) raises diversity from
+0.277 to \textbf{0.390} --- the same direction ProteinMPNN moves with
+temperature --- and simultaneously lets guidance reach
+\textbf{$\bm{-70}$\% surface apolar and $\bm{-59}$\% aggregation}. The paired
+cost of moving from $T{=}0.1$ to $T{=}0.3$ inside the arm is
+$\Delta$scTM $= -0.0114$ (95\% CI $[-0.0228, +0.0016]$).
+
+That is a genuine quality-diversity trade \emph{within} the arm, and it makes the
+comparison unambiguous: at $T{=}0.3$ the guided design set has higher diversity
+than the unguided baseline and higher scTM at once (0.390 and 0.8608 against
+0.278 and 0.8434). For a model family where diversity is a control variable
+rather than a nuisance, this is why we report the (diversity, scTM, property)
+surface instead of a single operating point.
+
+
 \begin{table}[H]
   \centering
   \footnotesize

@@ -1,0 +1,28 @@
+\section*{Appendix D --- Itemised limitations}
+\label{app:limitations}
+
+\begin{enumerate}
+\item \textbf{Properties and structures}: only composition-linear objectives, so
+the closed form applies (aggregation is a windowed exposure proxy, not a learned
+predictor); guidance through a learned predictor and non-linear objectives are
+untested. The 35 backbones are all soluble monomers (no complexes, no membrane
+proteins, one temperature) and skew small: 19 of 35 are under 100 residues and 5
+are NMR, so absolute scTM is optimistic for the 150--300 residue regime.
+\item \textbf{Oracles}: ESMFold v1 primary, single-sequence Protenix-2 as check;
+both weaker than the ESMFold2/Boltz-2 setting of recent design papers, and they
+disagree feature-wise.
+\item \textbf{Power}: 16 designs per (arm, backbone) and a $\pm 0.008$
+seed-to-seed floor; smaller effects are unresolved. Only ProteinMPNN was
+replicated across seeds, and the temperature ablation (Appendix B.4) uses the
+8-design run.
+\item \textbf{No wet lab}: every property is a computational proxy; published
+sequence-side solubility predictors correlate weakly with measured yield
+($r \leq 0.32$).
+\item \textbf{One alignment artefact}: on 1TEN the ProteinMPNN-family arms emit
+90 residues against an 89-C$\alpha$ reference and collapse to $\sim$0.44 while
+the LigandMPNN arms score 0.94 there. It is identical in both runs, so not a
+regression, but it inflates the two LigandMPNN arms' paired means by
+$\sim$+0.015; excluding 1TEN, MembraneMPNN falls from +0.021 to +0.006
+(CI $[-0.003, +0.018]$) and LigandMPNN from +0.018 to +0.003. We therefore do
+not claim a membrane or ligand scTM gain.
+\end{enumerate}

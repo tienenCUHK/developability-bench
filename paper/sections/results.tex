@@ -116,24 +116,6 @@ insensitive to correction.
   \label{fig:property-vs-sctm}
 \end{figure*}
 
-\subsection*{4.1b Diversity is the real axis, and guidance moves the whole curve}
-\label{sec:diversity-temperature}
-
-Table~\ref{tab:main} sits at one temperature. Re-running the surface-guided arm
-at $T = 0.3$ (33 backbones, 8 designs per cell, 264 folds;
-Table~\ref{tab:temperature}) raises diversity from 0.277 to \textbf{0.390} ---
-the same direction ProteinMPNN moves with temperature --- and simultaneously lets
-guidance reach \textbf{$\bm{-70}$\% surface apolar and $\bm{-59}$\%
-aggregation}. The paired cost of moving from $T{=}0.1$ to $T{=}0.3$ inside the
-arm is $\Delta$scTM = $-0.0114$ (95\% CI $[-0.0228, +0.0016]$).
-
-That is a genuine quality-diversity trade \textbf{within} the arm, and it makes
-the comparison unambiguous: at $T{=}0.3$ the guided design set has
-\textbf{higher diversity than the unguided baseline and higher scTM at once}
-(0.390 and 0.8608 against 0.278 and 0.8434). For a model family where diversity
-is a control variable rather than a nuisance, this is why we report the
-(diversity, scTM, property) surface instead of a single operating point.
-
 \subsection{Two properties, independently controlled}
 \label{sec:control-plane}
 
@@ -294,3 +276,55 @@ The guided arms are the flattest: their median per-backbone change is
 $\leq 0.002$ and their worst case is 0.18, an order of magnitude smaller than
 the retrained or conditioned models. Whatever the guidance does, it does it
 evenly.
+
+\subsection{The benchmark is also an experimental design}
+\label{sec:design}
+
+Every comparison above uses a fixed set of 35 backbones. \emph{How} a benchmark
+spends its refolding budget decides what it can see, and that choice is usually
+not discussed.
+
+A two-way decomposition of the $31 \times 10$ scTM matrix places the arm main
+effect at \textbf{3.8\%} of the variance, the backbone effect at
+\textbf{73.9\%}, and the interaction at \textbf{22.3\%} (interaction mean square
+0.0037 against a within-cell noise mean square of 0.00016; $F = 22.6$). Which
+model you choose is a sixth as influential as which backbone you choose, so a
+leaderboard built from arm means mostly reports backbone difficulty.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.70\linewidth]{figs/fig4_design_study.png}
+\caption{Benchmark construction as an experimental-design problem. Left:
+precision per folding budget. Middle: rank recovery. Right: bias of the
+HyperMPNN effect. Allocation controls variance, selection controls bias.}
+\label{fig:design}
+\end{figure*}
+
+Simulating eight designs over five budgets (2{,}000 draws each) gives three
+results:
+
+\begin{enumerate}
+\item \textbf{Allocation, not repetition, controls precision.} Allocating in
+proportion to each backbone's contrast variance reaches a 95\% CI half-width of
+0.0074 --- the Holm-corrected MDE of \S\ref{sec:stats} --- at \textbf{157 folds
+per arm}, against \textbf{373} for uniform allocation: the same estimand at
+$\bm{2.4\times}$ \textbf{lower cost} (212 folds, $1.8\times$, if $\sigma_i$ must be
+estimated from a two-design pilot).
+\item \textbf{Selection controls bias, and budget does not fix it.} The
+HyperMPNN effect estimated from the twelve most discriminating backbones is
+$\bm{-0.111}$ \textbf{at every budget} from 31 to 496 folds per arm. The
+symmetric error is worse: the thirteen least discriminating backbones give the
+tightest interval in the study (half-width 0.0014) with bias $\bm{+0.071}$ and
+rank recovery 0.34.
+\item \textbf{The number of backbones is a hard floor.} A random
+twelve-backbone design is unbiased but never falls below half-width
+\textbf{0.0245}, because the effective sample is capped by the number of
+independent backbones. Stratifying by \emph{effect size} rather than
+\emph{variance} gave no gain over uniform allocation (372 against 373 folds).
+\end{enumerate}
+
+The protocol follows: pilot two designs per (arm, backbone), estimate
+$\sigma_i$, allocate the rest in proportion to $\hat{\sigma}_i$ while keeping every
+backbone, and report the unbiased effect estimate separately from any ranking
+computed on the informative subset, since ranking and estimation need different
+designs.
