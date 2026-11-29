@@ -5,6 +5,8 @@
 % (the body tables are 1--6). The body forward-references them via \ref.
 \renewcommand{\thetable}{B.\arabic{table}}
 \setcounter{table}{0}
+\renewcommand{\thefigure}{B.\arabic{figure}}
+\setcounter{figure}{0}
 
 \begin{table}[H]
   \centering
@@ -73,6 +75,11 @@ coloured by scTM; open red squares are the published models, each a single point
     \bottomrule
   \end{tabular}
 \end{table}
+\textbf{Per-design correlation between the two oracles.} It is negative
+($n = 98$, Pearson $-0.45$, Spearman $-0.48$): ESMFold's scores are compressed at
+the 0.92--0.94 ceiling, so its residual ordering is noise dominated, which is why
+the oracle comparison above is read per arm rather than per design.
+
 \subsection*{B.4 Temperature ablation: diversity is the real axis}
 \label{app:temperature}
 
@@ -156,9 +163,89 @@ surface instead of a single operating point.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth]{figs/fig4_design_study.png}
+\includegraphics[width=0.72\linewidth]{figs/fig4_design_study.png}
 \caption{\textbf{Benchmark construction as an experimental-design problem.}
 Left: precision per folding budget. Middle: rank recovery. Right: bias of the
 HyperMPNN effect. Allocation controls variance, selection controls bias.}
 \label{fig:design-appendix}
 \end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figs/fig3_leakage.png}
+\caption{Targeted gain versus charge leakage for the four published arms plus the
+two surface/aggregation guided arms. Published models leak 1.7 to 3.5 charge
+units for a 4 to 13\% surface gain; the aggregation arm leaks 0.0 for a 42\%
+aggregation gain.}
+\label{fig:leakage}
+\end{figure}
+
+
+\subsection*{B.7 Notes on protocol}
+
+% Prose moved out of the body for the page budget; wording and numbers are
+% unchanged (verify_against_source.py compares markdown and LaTeX globally).
+
+\emph{Designs per cell and predecessor run.} Sixteen designs per (arm, backbone),
+temperature 0.1, fixed seed. The main table is this 16-design run; a predecessor
+run at 8 designs per cell is kept in \texttt{results/AGGREGATE.md} and is used
+only for the temperature ablation.
+
+\emph{Seed-to-seed floor.} Seed 0 $\to$ seed 1, same weights and temperature:
+$\Delta$scTM = $\bm{-0.0010}$, 95\% CI $[-0.0086, +0.0076]$ (35 backbones). This
+$\pm 0.008$ band is the resolution floor of the benchmark and the reason every
+comparison below is paired.
+
+\emph{Allocation protocol.} The protocol follows: pilot two designs per cell,
+estimate each backbone's contrast variance, allocate the rest in proportion to it
+while keeping every backbone, and report ranking separately from estimation.
+
+\emph{Control-plane orthogonality on the full benchmark.} The 35-backbone table
+reproduces this (surf10/charge$-2$ vs surf10/charge$+2$: surface 0.250 vs 0.258,
+charge $+12.83$ vs $-8.70$).
+
+\emph{Diversity is matched across arms.} Across the ten arms the measured
+diversity spans only 0.256 to 0.292, and it correlates \emph{positively} with
+scTM ($r = +0.61$ across arms): the arms that fold better are also the more
+diverse ones, so no arm is buying quality with diversity. Comparisons are
+therefore already at matched diversity and an explicit S@D curve would not
+change the ordering.
+
+\emph{Saturation of the self-chosen set.} \textbf{16 of 35 backbones score above
+0.90 for every arm} (10 above 0.92), with an arm-to-arm spread of 0.014 median, so
+nearly half of this benchmark cannot discriminate and the arm signal comes from
+the other 19.
+
+\emph{Arm means hide bimodal failure.} A per-arm mean is the wrong summary
+statistic for a family with bimodal failure, which is why we release the full
+$35 \times 10$ matrix rather than only the aggregate.
+
+\emph{HyperMPNN collapse is not degeneracy.} These are not degenerate samples:
+all sixteen designs per cell are unique and their composition entropy (3.3--4.0
+bits) matches ProteinMPNN on the same backbones.
+
+\emph{Backbone-set composition.} The set is deliberately broad in fold space but
+\textbf{skewed small} (more than half are under 100 residues), which matches the
+monomer regime where inverse folding is usually benchmarked but not the
+150--300 residue range that dominates real design campaigns. Five NMR entries are
+included because they are standard small-monomer benchmarks; ProteinMPNN is known
+to recover native sequences poorly on NMR structures, and those backbones
+contribute some of the low-scTM cells in every arm. Both points are revisited in
+the limitations.
+
+\emph{Second-oracle setup.} We refolded 9 arms $\times$ 6 backbones $\times$ 2
+designs (108 requested, 104 folded) with \textbf{Protenix-2}~\cite{protenix} in
+single-sequence mode (\texttt{--use\_msa False}), an architecture unrelated to
+ESMFold~\cite{esmfold}.
+
+\emph{Second-oracle caveat.} The Protenix run is single-sequence (no MSA), a
+deliberately cheap and degraded usage; it is used only to test direction, not to
+rank.
+
+\emph{Structure-only triage.} Satisfiability is therefore partly a structure
+property: enough to triage which backbones deserve a fold budget, not enough to
+replace the measurement.
+
+\emph{Scope of the closed form (boundary).} Non-linear or neighbour-dependent
+objectives (aggregation patches beyond the windowed proxy, $\pi$-stacking,
+stability) need ProteinGuide's TAG approximation and are out of scope here.

@@ -25,22 +25,21 @@ requested.
 \subsection{Constraint-aware control, and the price of a bound}
 \label{sec:ccg}
 
-The protocol of \S\ref{sec:design} says what to measure; it also says what a
-method should optimise: move the target, respect the others. The closed form
-answers the first half only, and \S\ref{sec:slope-leakage} shows the
-consequence --- a GRAVY tilt loads positive charge because its weight vector is
-negative on K and R. That failure is structural, so we test whether it can be
-bounded without giving up the target.
+The protocol says what a method should optimise: move the target, respect the
+others. The closed form answers the first half only, and \S\ref{sec:slope-leakage}
+shows the consequence --- a GRAVY tilt loads positive charge because its weight
+vector is negative on K and R. That failure is structural, so we test whether it
+can be bounded.
 
-The constrained optimum of a composition-linear reward under a
-composition-linear constraint is still a constant per-amino-acid tilt,
-$b = \lambda w_{\text{target}} - \mu w_{\text{constraint}}$, so the only new object
-is the multiplier $\mu$, which a batch-feedback controller solves on the sampler
-(four batches per backbone; the achieved charge updates $\mu$). Setting as in
-\S\ref{sec:main-table} but on 33 of the 35 backbones (1TEN is excluded by its
-documented bias-length mismatch and one target failed generation), target GRAVY at
-$\lambda{=}4$, charge budget one unit per 100 residues: unconstrained, GRAVY moves $-1.52$ and charge $\bm{+10.46}$; with
-$\mu$ solved, GRAVY moves $-1.23$ and charge $\bm{-0.37}$
-(Table~\ref{tab:ccg}). The bound works where it is imposed: leakage falls from
-$+10.5$ to $-0.4$ at 81\% of the targeted movement, and bounding it recovers
-0.026 scTM over the unconstrained arm --- charge loading was costing structure.
+The constrained optimum of a composition-linear reward under a composition-linear
+constraint is still a constant per-amino-acid tilt,
+$b = \lambda w_{\text{target}} - \mu w_{\text{constraint}}$, so the only new
+object is the multiplier $\mu$, which a batch-feedback controller solves on the
+sampler. On 33 backbones with a charge budget of one unit per 100 residues,
+unconstrained GRAVY at $\lambda{=}4$ moves GRAVY by $-1.52$ and charge by
+$\bm{+10.46}$; with $\mu$ solved it moves GRAVY by $-1.23$ and charge by
+$\bm{-0.37}$ (Table~\ref{tab:ccg}). The bound cuts leakage by 96\% and retains
+81\% of the targeted movement, and it also recovers 0.026 scTM over the
+unconstrained arm --- charge loading was itself costing structure. Per backbone it
+is imperfect (20 of 33 inside budget), because a constraint holds on the quantity
+the benchmark reports, not on individual designs.

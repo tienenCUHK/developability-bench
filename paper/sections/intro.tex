@@ -34,26 +34,29 @@ rather than by the property edits).
 
 \paragraph{P4 --- saturation.}
 Nearly half of the benchmark backbones are at ceiling for every model (16 of 35
-above 0.90 on all arms), so
+above 0.90 on all arms; 23 of 31 above 92\% of their own oracle ceiling), so
 those cells can only confirm agreement; and because arm differences are bimodal,
 the arm mean is dominated by a handful of catastrophic cells. An evaluation that
 reports only means therefore cannot tell ``uniformly slightly worse'' from
 ``fine everywhere except three catastrophic failures''.
 
 \paragraph{P5 --- oracle dependence.}
-The comparison is reported against one refolding oracle. We show that a second
-oracle shifts absolute scTM by 0.15 and does not preserve the arm ranking, which
-makes single-leaderboard reporting an artefact of the choice of oracle rather
-than a property of the models.
+The comparison is reported against one refolding oracle. A second oracle shifts
+absolute scTM by 0.15 and does not preserve the arm ranking, and the oracle's own
+ceiling moves with the backbone set: ESMFold reproduces the native structures of
+the published CATH split at 0.674 against 0.892 on ours. Single-leaderboard
+reporting is therefore an artefact of the oracle and of the backbone set, not a
+property of the models.
 
 Our contributions:
 
 \begin{enumerate}
 \item \textbf{An evaluation instrument} for control-style design methods: the
-  controllability slope $k$, leakage, and the per-backbone tail, each with a
-  protocol (backbone as the unit of analysis, paired bootstrap, Holm correction,
-  and an explicit minimum detectable effect) that makes negative results
-  interpretable.
+  controllability slope $k$, leakage, the per-backbone tail, and a normalisation
+  by the oracle's own refold ceiling, each with a protocol (backbone as the unit
+  of analysis, paired bootstrap, Holm correction, an explicit minimum detectable
+  effect) that makes negative results interpretable --- validated on a published
+  community split rather than on a set we chose.
 \item \textbf{A controlled comparison of the whole published
   developability-MPNN family} (ProteinMPNN, SolubleMPNN, HyperMPNN,
   MembraneMPNN, LigandMPNN) against jointly-scored guidance arms on 35 backbones

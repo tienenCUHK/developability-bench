@@ -10,15 +10,7 @@ fixed in \texttt{data/targets30.txt} so that future arms cannot change the
 problem set.
 
 The composition of the set --- length distribution, experimental method and
-resolution --- is tabulated in Table~\ref{tab:backbones} in the appendix.
-
-The set is deliberately broad in fold space but \textbf{skewed small} (more
-than half are under 100 residues), which matches the monomer regime where
-inverse folding is usually benchmarked but not the 150--300 residue range that
-dominates real design campaigns. Five NMR entries are included because they are
-standard small-monomer benchmarks; ProteinMPNN is known to recover native
-sequences poorly on NMR structures, and those backbones contribute some of the
-low-scTM cells in every arm. Both points are revisited in the limitations.
+resolution --- is tabulated in Table~\ref{tab:backbones} in the appendix (backbone-set composition: Appendix B.7).
 
 \subsection{Arms}
 \label{sec:arms}
@@ -46,11 +38,6 @@ low-scTM cells in every arm. Both points are revisited in the limitations.
   \label{tab:arms}
 \end{table}
 
-Sixteen designs per (arm, backbone), temperature 0.1, fixed seed. The main
-table below is this 16-design run; a predecessor run at 8 designs per cell is
-kept in \texttt{results/AGGREGATE.md} and is used only for the temperature
-ablation.
-
 \subsection{Guidance: the AO-ARM closed form}
 \label{sec:guidance}
 
@@ -71,11 +58,6 @@ version, $b_{i,a} = -\lambda \cdot h_a \cdot s_i$, where $s_i \in \{0,1\}$
 marks exposure computed from the \textbf{input backbone} (C$\alpha$ neighbour
 count, median split), never from the design. Multi-property arms add the biases.
 
-\paragraph{Boundary.}
-Non-linear or neighbour-dependent objectives (aggregation patches beyond the
-windowed proxy, $\pi$-stacking, stability) need ProteinGuide's TAG approximation
-and are out of scope here.
-
 \subsection{Metrics}
 \label{sec:metrics}
 
@@ -89,6 +71,11 @@ and are out of scope here.
   requested $\lambda$.
 \item \textbf{leakage}: $\sum_{j\neq\mathrm{target}} |\Delta\phi_j|$
   normalised by $|\Delta\phi_{\mathrm{target}}|$.
+\item \textbf{oracle ceiling and normalised scTM}: scTM is bounded by how well the
+  folding oracle reproduces the \emph{input} backbone, so we fold each
+  backbone's own native sequence once and report a design's scTM as a fraction
+  of that ceiling. Absolute scTM is not comparable across backbone sets; the
+  normalised value is.
 \end{itemize}
 
 \subsection{Statistical protocol}

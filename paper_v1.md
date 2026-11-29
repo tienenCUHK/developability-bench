@@ -41,11 +41,14 @@ relative). Two properties are independently controllable. Leakage is predictable
 targeting GRAVY drives net charge from +0.2 to +20 while a windowed aggregation reward leaks 0.4 units. The arm
 mean is the wrong summary: HyperMPNN differs from ProteinMPNN by −0.005 scTM on the median backbone but −0.064 on
 average, because three of thirty-five backbones collapse by 0.55 to 0.63, and 16 of 35 backbones sit at ceiling
-(above 0.90 for every arm) and cannot discriminate at all. Finally, changing the oracle shifts absolute scTM by 0.15 and does not
+(above 0.90 for every arm; 23 of 31 above 92% of their own oracle ceiling) and cannot discriminate at all. Finally, changing the oracle shifts absolute scTM by 0.15 and does not
 preserve the arm ranking (Spearman −0.18 over nine arms), so single-leaderboard reporting is not defensible.
 
-We release the per-design matrix, aggregate intervals with an explicit minimum detectable effect of 0.0147 scTM, and a
-reproduction artifact. Budget allocation matters as much as measurement: variance-proportional allocation reaches the
+On a community split we did not choose (ProteinInvBench's CATH 4.2 single-chain test set, 103 chains), the
+qualitative conclusions transfer — HyperMPNN remains the one materially worse arm (−0.111 scTM, Holm p = 0.0005),
+guidance stays non-inferior, and the property-control rankings correlate at Spearman +0.94 — while the scTM
+leadership order among near-tied arms does not (+0.37, n.s.). We release the per-design matrix, aggregate intervals
+with an explicit minimum detectable effect of 0.0147 scTM, and a reproduction artifact. Budget allocation matters as much as measurement: variance-proportional allocation reaches the
 same resolution at 2.4x lower cost, while selection-based designs are irreparably biased. The protocol also points at a
 method: one scalar multiplier per constraint cuts charge leakage by 96% while retaining 81% of the targeted movement.
 The recommendation is to report control curves and per-backbone tails rather than arm means, and to state a practical
@@ -72,20 +75,22 @@ which disagree by 6.0 charge units, are indistinguishable on every standard metr
 spread is driven by one retrained model rather than by the property edits).
 
 **P4 — saturation.** Nearly half of the benchmark backbones are at ceiling for every model (16 of 35 above 0.90 on
-all arms), so those cells can
+all arms; 23 of 31 above 92% of their own oracle ceiling), so those cells can
 only confirm agreement; and because arm differences are bimodal, the arm mean is dominated by a handful of
 catastrophic cells. An evaluation that reports only means therefore cannot tell "uniformly slightly worse" from
 "fine everywhere except three catastrophic failures".
 
-**P5 — oracle dependence.** The comparison is reported against one refolding oracle. We show that a second oracle
-shifts absolute scTM by 0.15 and does not preserve the arm ranking, which makes single-leaderboard reporting an
-artefact of the choice of oracle rather than a property of the models.
+**P5 — oracle dependence.** The comparison is reported against one refolding oracle. A second oracle shifts absolute
+scTM by 0.15 and does not preserve the arm ranking, and the oracle's own ceiling moves with the backbone set: ESMFold
+reproduces the native structures of the published CATH split at 0.674 against 0.892 on ours. Single-leaderboard
+reporting is therefore an artefact of the oracle and of the backbone set, not a property of the models.
 
 Our contributions:
 
-1. **An evaluation instrument** for control-style design methods: the controllability slope *k*, leakage, and the
-   per-backbone tail, each with a protocol (backbone as the unit of analysis, paired bootstrap, Holm correction, and
-   an explicit minimum detectable effect) that makes negative results interpretable.
+1. **An evaluation instrument** for control-style design methods: the controllability slope *k*, leakage, the
+   per-backbone tail, and a normalisation by the oracle's own refold ceiling, each with a protocol (backbone as the
+   unit of analysis, paired bootstrap, Holm correction, an explicit minimum detectable effect) that makes negative
+   results interpretable — validated on a published community split rather than on a set we chose.
 2. **A controlled comparison of the whole published developability-MPNN family** (ProteinMPNN, SolubleMPNN,
    HyperMPNN, MembraneMPNN, LigandMPNN) against jointly-scored guidance arms on 35 backbones and 5,936 designs,
    with a second oracle.
@@ -176,6 +181,9 @@ so guidance is **exactly** a constant per-amino-acid logit bias — no predictor
 - **diversity**: mean pairwise Hamming within the design set of one (arm, backbone) cell (16 designs in the main run, 8 in the §4.1b ablation).
 - **controllability slope *k***: OLS slope of achieved property on requested λ.
 - **leakage**: Σ_{j≠target} |Δφ_j| normalised by |Δφ_target|.
+- **oracle ceiling and normalised scTM**: scTM is bounded by how well the folding oracle reproduces the *input*
+  backbone, so we fold each backbone's own native sequence once and report a design's scTM as a fraction of that
+  ceiling. Absolute scTM is not comparable across backbone sets; the normalised value is.
 
 ### 3.5 Statistical protocol
 
@@ -255,20 +263,16 @@ The honest reading is a **trade-off in the arm family, not a proven winner**: re
 movement per unit of quality risk, conditioning buys a little with no risk, and closed-form guidance buys the most
 with no measurable risk. Only the last comparison is large enough to be insensitive to correction.
 
-![Figure 2](figs/fig2_property_vs_sctm.png)
+![Figure 1](figs/fig2_property_vs_sctm.png)
 
-*Figure 2. Paired ΔscTM versus Δ surface hydrophobicity. Grey band: reproducible seed-to-seed noise (±0.008). All arms sit on the zero-cost line; guided arms (blue) move three times further left than published models (red).*
+*Figure 1. Paired ΔscTM versus Δ surface hydrophobicity. Grey band: reproducible seed-to-seed noise (±0.008). All arms sit on the zero-cost line; guided arms (blue) move three times further left than published models (red).*
 
 ### 4.2 Two properties, independently controlled
 
-On a 7-backbone pilot we swept a 3×3 grid of surface λ ∈ {0,5,10} against charge λ ∈ {−2,0,+2} (432 designs, 432
-folds). Rows move surface apolarity while charge barely changes, columns do the converse: the axes are close to
-orthogonal, and scTM stays in 0.9229–0.9348 across the whole plane (Figure 1 and Table B.2). The 35-backbone table
-reproduces this (surf10/charge−2 vs surf10/charge+2: surface 0.250 vs 0.258, charge +12.83 vs −8.70).
-
-![Figure 1](figs/fig1_control_plane.png)
-
-*Figure 1. The 3×3 control plane (filled circles, coloured by scTM) versus published models (open red squares), each of which is a single point.*
+On a 7-backbone pilot we swept a 3×3 grid of surface λ ∈ {0,5,10} against charge λ ∈ {−2,0,+2} (432 designs).
+Rows move surface apolarity while charge barely changes and columns do the converse: the axes are close to orthogonal
+and scTM stays in 0.9229–0.9348 across the plane (Figure B.1, Table B.2). The 35-backbone table reproduces this
+(surf10/charge−2 vs surf10/charge+2: surface 0.250 vs 0.258, charge +12.83 vs −8.70).
 
 ### 4.3 Controllability slope and leakage
 
@@ -306,9 +310,9 @@ charge +9.6 and pI 9.8, while scTM stays at 0.926. The aggregation reward, whose
 to charge, leaks 0.0 units. Surface targeting leaks into aggregation monotonically (0.171 → 0.094 across the sweep)
 because the two penalties share the apolar residue set, but leaves charge and pI near the baseline.
 
-![Figure 3](figs/fig3_leakage.png)
+![Figure B.3](figs/fig3_leakage.png)
 
-*Figure 3. Targeted gain versus charge leakage for the four published arms plus the two surface/aggregation guided arms. Published models leak 1.7 to 3.5 charge units for a 4 to 13% surface gain; the aggregation arm leaks 0.0 for a 42% aggregation gain.*
+*Figure B.3. Targeted gain versus charge leakage for the four published arms plus the two surface/aggregation guided arms. Published models leak 1.7 to 3.5 charge units for a 4 to 13% surface gain; the aggregation arm leaks 0.0 for a 42% aggregation gain.*
 
 ### 4.4 Oracle agreement: the conclusion holds, the ranking does not
 
@@ -338,28 +342,78 @@ the other 19.
 
 ### 4.6 The benchmark is also an experimental design
 
-*How* a benchmark spends its refolding budget decides what it can see, and that choice is usually not discussed.
+*How* a benchmark spends its refolding budget decides what it can see. A two-way decomposition of the 31 × 10 scTM
+matrix places the arm main effect at **3.8%** of the variance, the backbone effect at **73.9%**, and the interaction
+at **22.3%** (F = 22.6): which model you choose is a sixth as influential as which backbone you choose.
 
-A two-way decomposition of the 31 × 10 scTM matrix places the arm main effect at **3.8%** of the variance, the
-backbone effect at **73.9%**, and the interaction at **22.3%** (interaction mean square 0.0037 against a within-cell
-noise mean square of 0.00016; F = 22.6). Which model you choose is a sixth as influential as which backbone you
-choose, so a leaderboard built from arm means mostly reports backbone difficulty.
+Simulating eight designs over five budgets (2,000 draws each; variance model fitted to the measured within-cell
+standard deviations; Figure B.2) gives three results. **Allocation, not repetition, controls precision**: allocating
+in proportion to each backbone's contrast variance reaches the paper's corrected MDE at **157 folds per arm** against
+**373** for uniform allocation — 2.4× cheaper at the same estimand. **Selection controls bias, and budget does not fix
+it**: the HyperMPNN effect estimated from the twelve most discriminating backbones is **−0.111 at every budget** from
+31 to 496 folds per arm, and the thirteen least discriminating backbones give the tightest interval in the study
+(half-width 0.0014) with bias +0.071. **The number of backbones is a hard floor**: a random twelve-backbone design is
+unbiased but never falls below half-width 0.0245. The protocol follows: pilot two designs per cell, estimate each
+backbone's contrast variance, allocate the rest in proportion to it while keeping every backbone, and report ranking
+separately from estimation.
 
-Simulating eight designs over five budgets (2,000 draws each; the variance model is fitted to the measured
-within-cell standard deviations and the reference truth is the full 16-design estimate; Figure B.2) gives three
-results:
+### 4.7 Does it transfer? A community split we did not choose
 
-1. **Allocation, not repetition, controls precision.** Allocating in proportion to each backbone's contrast variance
-   reaches a 95% CI half-width of 0.0074 — the Holm-corrected MDE of §3.5 — at **157 folds per arm**, against **373**
-   for uniform allocation: the same estimand at **2.4× lower cost** (212 folds, 1.8×, if σᵢ must be estimated from a
-   two-design pilot).
-2. **Selection controls bias, and budget does not fix it.** The HyperMPNN effect estimated from the twelve most
-   discriminating backbones is **−0.111 at every budget** from 31 to 496 folds per arm. The symmetric error is
-   worse: the thirteen least discriminating backbones give the tightest interval in the study (half-width 0.0014)
-   with bias **+0.071** and rank recovery 0.34.
-3. **The number of backbones is a hard floor.** A random twelve-backbone design is unbiased but never falls below
-   half-width **0.0245**, because the effective sample is capped by the number of independent backbones. Stratifying
-   by *effect size* rather than *variance* gave no gain over uniform allocation (372 against 373 folds).
+Every result above uses 35 backbones we selected. To test whether that choice drives the conclusions, we re-ran the
+benchmark on **ProteinInvBench's CATH 4.2 single-chain test split** (103 chains; the published split whose provenance
+chain is listed in Appendix C) plus **45 CASP15 domains** as a blind external check. Six arms, 8 designs per cell,
+the same folding protocol.
+
+| arm | scTM | ΔscTM vs ProteinMPNN [95% CI] | p (raw) | p (Holm) | surface apolar |
+|---|---|---|---|---|---|
+| ProteinMPNN | 0.658 | — | — | — | 0.472 |
+| SolubleMPNN | 0.654 | −0.0039 [−0.016, +0.008] | 0.52 | 1.00 | 0.351 |
+| HyperMPNN | **0.547** | **−0.1111 [−0.134, −0.089]** | **0.0001** | **0.0005** | 0.482 |
+| LigandMPNN | 0.664 | +0.0061 [−0.003, +0.015] | 0.19 | 0.58 | 0.424 |
+| MembraneMPNN (global) | 0.644 | −0.0137 [−0.025, −0.003] | 0.009 | 0.036 | 0.349 |
+| guide surf λ10 | 0.658 | +0.0004 [−0.009, +0.010] | 0.95 | 1.00 | **0.197** |
+
+Three things transfer and one does not.
+
+**The qualitative findings hold.** HyperMPNN is the only materially worse arm in both sets, and is *more* clearly
+worse on the community split (−0.111, Holm p = 0.0005) with the same bimodal tail (24 of 102 backbones collapse by more
+than 0.2). Closed-form guidance stays non-inferior (+0.0004, CI containing zero) while cutting surface apolarity from
+0.472 to 0.197 — a larger absolute move than on our set. Property-control rankings transfer strongly: surface apolar,
+aggregation 5-mer and |charge leakage| all reach Spearman **+0.94** (permutation p = 0.017) across the two backbone
+sets, with the same top arm in each.
+
+**The scTM leadership order does not.** Across the six arms, the scTM-effect ranking has Spearman **+0.37**
+(p = 0.50), and two arms flip sign: MembraneMPNN goes from +0.021 to −0.014, SolubleMPNN from +0.001 to −0.004.
+This is the same lesson as §4.5 at the level of backbone sets: among arms that are near-tied, "which is best" is a
+property of the sample, not of the models.
+
+**Absolute scTM is not comparable across sets, and we can say why.** Folding each backbone's own native sequence with
+the same oracle gives a ceiling of **0.674** on the CATH split (median 0.731; 70% below 0.8) against **0.892** on our
+35 backbones. Designs reach **0.98×** their backbone's own ceiling on CATH (1.02× for ProteinMPNN alone), and design and native
+scores correlate at Spearman **+0.86** across the 102 backbones, so the community split's lower scores mostly measure
+the oracle's difficulty with those structures, not worse design. Scored
+against its own ceiling, saturation is **42/102 (41%)** on the community split and **23/31 (74%)** on ours: the
+saturation phenomenon replicates, but only the normalised statement is meaningful.
+
+### 4.8 Property satisfiability: can a structure meet a requirement?
+
+§4.3 measures how *far* a property moves per unit of guidance, averaged over backbones. A developability requirement
+asks a different question: can *this* backbone be moved far enough? Define the **floor** F(b) as the best 16-design
+cell mean over the sweep and the **modifiability** M(b) as the range it travels.
+
+Modifiability spans **6.2×** (median 0.182; 2LZM 0.062 to 3PGK 0.384). The floor varies less but still substantially
+(median 0.173, range 0.040–0.306), so requirements fail sharply: **22/35** backbones reach a cell mean of surf ≤ 0.20,
+**11/35** reach 0.15 and **4/35** reach 0.10. The λ=20 masked arm attains the lowest cell mean for **all 35** backbones,
+so the floors are not an artefact of weak guidance.
+
+**Predicting the floor cheaply.** The full sweep costs 64 refolds per backbone. A linear extrapolation from λ = 2 and 5
+**fails** (MAE 0.169, overshooting by 0.165; at R = 0.15 it calls 16 backbones satisfiable that are not) because the
+local slope is twice the global one. The response is closer to multiplicative: a **log-linear** two-point probe at the
+same 50% budget gives MAE 0.045 and 27/35 correct calls, and leave-one-out calibration reaches MAE 0.023 with 32/35.
+From the structure alone — no model run, model-free PDB features — a ridge regression reaches leave-one-out
+**R² = 0.35** and ranks satisfiable versus unsatisfiable backbones at **AUC 0.83** (R = 0.15). Satisfiability is
+therefore partly a structure property: enough to triage which backbones deserve a fold budget, not enough to replace
+the measurement.
 
 ---
 
@@ -380,19 +434,18 @@ shift or RL is still required. In both cases acceptance must report the properti
 
 ### 5.1 Constraint-aware control, and the price of a bound
 
-The protocol of §4.6 says what to measure; it also says what a method should optimise: move the target, respect the
-others. The closed form answers the first half only, and §4.3 shows the consequence — a GRAVY tilt loads positive
-charge because its weight vector is negative on K and R. That failure is structural, so we test whether it can be
-bounded without giving up the target.
+The protocol says what a method should optimise: move the target, respect the others. The closed form answers the
+first half only, and §4.3 shows the consequence — a GRAVY tilt loads positive charge because its weight vector is
+negative on K and R. That failure is structural, so we test whether it can be bounded.
 
 The constrained optimum of a composition-linear reward under a composition-linear constraint is still a constant
-per-amino-acid tilt, *b* = λ w_target − μ w_constraint, so the only new object is the multiplier μ, which a batch-feedback
-controller solves on the sampler (four batches per backbone; the achieved charge updates μ). Setting as in §4.1 but on
-33 of the 35 backbones (1TEN is excluded by its documented bias-length mismatch and one target failed generation),
-target GRAVY at λ=4, charge budget one unit per 100 residues: unconstrained, GRAVY moves −1.52 and charge **+10.46**; with μ
-solved, GRAVY moves −1.23 and charge **−0.37** (Table B.6). The bound works where it is imposed: leakage falls from
-+10.5 to −0.4 at 81% of the targeted movement, and bounding it recovers 0.026 scTM over the unconstrained arm — charge
-loading was costing structure.
+per-amino-acid tilt, *b* = λ w_target − μ w_constraint, so the only new object is the multiplier μ, which a
+batch-feedback controller solves on the sampler. On 33 backbones with a charge budget of one unit per 100 residues,
+unconstrained GRAVY at λ=4 moves GRAVY by −1.52 and charge by **+10.46**; with μ solved it moves GRAVY by −1.23 and
+charge by **−0.37** (Table B.6). The bound cuts leakage by 96% and retains 81% of the targeted movement, and it also
+recovers 0.026 scTM over the unconstrained arm — charge loading was itself costing structure. Per backbone it is
+imperfect (20 of 33 inside budget), because a constraint holds on the quantity the benchmark reports, not on
+individual designs.
 
 ---
 
@@ -503,7 +556,9 @@ the 8-design reference run, not the 16-design main table.
 
 - Code: `prep_targets.py`, `guided_run.py`, `bench30_grid.py`, `agg_grid.py`, `dev_fold.py`, `analyze_bench30.py`, `px_batch.py`, `px_eval.py`, `design_study.py` (construction simulation), `ccg_run.py` and `ccg_aggregate.py` (constraint-aware guidance).
 - Data: `runs/bench30_p16/{arm}/{backbone}/seqs/*.fa` (5,936 designs) and `results/p16/AGGREGATE_P16.md` (the 16-design aggregate that every §4.1 number comes from), plus the 8-design predecessor `runs/bench30/{arm}/{backbone}/seqs/*.fa` (2,688 designs) used for the §4.1b ablation, `results/b30_designs.tsv` (the full per-design matrix: arm × backbone × design with properties, recovery and diversity, the source of every per-backbone number in §4.5), `runs/px/px_scTM.tsv` (Protenix fold-ins), plus `results/AGGREGATE.md` (deduplicated aggregate with paired bootstrap and Holm columns).
-- Backbone list: `data/targets30.txt`.
+- Backbone lists: `data/targets30.txt` (the 35 self-chosen backbones) and `data/comm/SPLIT_PROVENANCE.md`
+  (the community split: ProteinInvBench release `data.tar.gz`, CATH 4.2 single-chain test split `test_split_sc.json`,
+  103 chains, and CASP15 `casp15.jsonl`, 45 domains, with md5 pins).
 - Environment: Python 3.11, torch 2.2.2, fair-esm ESMFold v1 with a vendored openfold (three patches documented in the repository), Protenix-2 in its own environment with `--use_msa False`.
 - Dataset documentation: `DATASHEET.md`; artifact entry point: `README.md` (setup, reproduction order, known pitfalls); runtime pins: `requirements.txt`; licence: `LICENSE` (code MIT, text and figures CC BY 4.0).
 - Evaluation harness used for the second oracle: Protenix-2 with `--use_msa False`; per-sequence fold-ins in `results/px_scTM.tsv`.

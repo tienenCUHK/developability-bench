@@ -17,7 +17,11 @@
   \texttt{runs/px/px\_scTM.tsv} (Protenix fold-ins), plus
   \texttt{results/AGGREGATE.md} (deduplicated aggregate with paired bootstrap
   and Holm columns).
-\item Backbone list: \texttt{data/targets30.txt}.
+\item Backbone lists: \texttt{data/targets30.txt} (the 35 self-chosen backbones)
+  and \texttt{data/comm/SPLIT\_PROVENANCE.md} (the community split:
+  ProteinInvBench release \texttt{data.tar.gz}, CATH 4.2 single-chain test split
+  \texttt{test\_split\_sc.json}, 103 chains, and CASP15
+  \texttt{casp15.jsonl}, 45 domains, with md5 pins).
 \item Environment: Python 3.11, torch 2.2.2, fair-esm ESMFold v1 with a
   vendored openfold (three patches documented in the repository), Protenix-2 in
   its own environment with \texttt{--use\_msa False}.

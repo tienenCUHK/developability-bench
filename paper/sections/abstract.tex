@@ -31,11 +31,16 @@ from $+0.2$ to $+20$ while a windowed aggregation reward leaks 0.4 units. The
 arm mean is the wrong summary: HyperMPNN differs from ProteinMPNN by $-0.005$
 scTM on the median backbone but $-0.064$ on average, because three of
 thirty-five backbones collapse by 0.55 to 0.63, and 16 of 35 backbones sit at
-ceiling (above 0.90 for every arm) and cannot discriminate at all. Finally, changing the
-oracle shifts absolute scTM by 0.15 and does not preserve the arm ranking
-(Spearman $-0.18$ over nine arms), so single-leaderboard reporting is not
-defensible.
-We release the per-design matrix, aggregate intervals with an explicit minimum
+ceiling (above 0.90 for every arm; 23 of 31 above 92\% of their own oracle
+ceiling) and cannot discriminate at all. Finally, changing the oracle shifts
+absolute scTM by 0.15 and does not preserve the arm ranking (Spearman $-0.18$
+over nine arms), so single-leaderboard reporting is not defensible.
+On a community split we did not choose (ProteinInvBench's CATH 4.2 single-chain
+test set, 103 chains), the qualitative conclusions transfer --- HyperMPNN remains
+the one materially worse arm ($-0.111$ scTM, Holm $p = 0.0005$), guidance stays
+non-inferior, and the property-control rankings correlate at Spearman $+0.94$
+--- while the scTM leadership order among near-tied arms does not ($+0.37$,
+n.s.). We release the per-design matrix, aggregate intervals with an explicit minimum
 detectable effect of 0.0147 scTM, and a reproduction artifact. Budget allocation
 matters as much as measurement: variance-proportional allocation reaches the same
 resolution at $2.4\times$ lower cost, while selection-based designs are
