@@ -618,7 +618,8 @@ two knobs.
 **Table B.6 Constraint-aware guidance on a deliberately adversarial objective (33 backbones, 16 designs per cell).**
 The constraint holds at the arm level: 20 of 33 backbones stay inside the per-residue charge budget, because net charge
 varies by several units between designs, so a bound applies to the quantity the benchmark reports rather than to
-individual designs.
+individual designs. The multiplier is solved by batch feedback **on the same backbones it is evaluated on**, so this is
+an oracle-tuned operating point rather than a blind controller; a deployable version would need a calibration split.
 
 | arm | ΔGRAVY | Δ net charge | mean scTM | ΔscTM vs ProteinMPNN [95% CI] |
 |---|---|---|---|---|
