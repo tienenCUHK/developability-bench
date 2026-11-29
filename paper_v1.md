@@ -180,7 +180,8 @@ so guidance is **exactly** a constant per-amino-acid logit bias — no predictor
 - **recovery**: identity to the native sequence.
 - **diversity**: mean pairwise Hamming within the design set of one (arm, backbone) cell (16 designs in the main run, 8 in the §4.1b ablation).
 - **controllability slope *k***: OLS slope of achieved property on requested λ.
-- **leakage**: Σ_{j≠target} |Δφ_j| normalised by |Δφ_target|.
+- **leakage**: Σ_{j≠target} |Δφ_j| normalised by |Δφ_target|. These five properties span three independent
+  chemistries, not five (Appendix B.7).
 - **oracle ceiling and normalised scTM**: scTM is bounded by how well the folding oracle reproduces the *input*
   backbone, so we fold each backbone's own native sequence once and report a design's scTM as a fraction of that
   ceiling. Absolute scTM is not comparable across backbone sets; the normalised value is.
@@ -549,6 +550,14 @@ the 8-design reference run, not the 16-design main table.
 | guide surf λ10 | +0.001 | +0.0066 | — | 0.18 |
 | guide agg λ10 | +0.001 | +0.0081 | — | 0.16 |
 | guide charge λ+3 | −0.001 | −0.0019 | — | 0.09 |
+
+**B.7 note on property independence.** The guidance knobs act through a constant per-amino-acid bias, so their
+independent directions are set by their 20-dimensional weight vectors. The surface and aggregation rewards share one
+per-residue weight vector and differ only in position weighting (exposed half versus a 5-residue window), and pI is a
+readout of the same charge chemistry; the three resulting chemistries span rank 3. The nine arms of the main run span
+only **two** effective directions of measured property change (leakage-Jacobian singular values 5.33, 4.50, 0.49, 0.39,
+0.14; bootstrap CIs in `results/reachable/`), so "five properties" should be read as three chemistries measured with
+two knobs.
 
 ---
 

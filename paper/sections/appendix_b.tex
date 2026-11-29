@@ -249,3 +249,14 @@ replace the measurement.
 \emph{Scope of the closed form (boundary).} Non-linear or neighbour-dependent
 objectives (aggregation patches beyond the windowed proxy, $\pi$-stacking,
 stability) need ProteinGuide's TAG approximation and are out of scope here.
+
+\emph{Property independence.} The guidance knobs act through a constant
+per-amino-acid bias, so their independent directions are set by their
+20-dimensional weight vectors. The surface and aggregation rewards share one
+per-residue weight vector and differ only in position weighting (exposed half
+versus a 5-residue window), and pI is a readout of the same charge chemistry; the
+three resulting chemistries span rank 3. The nine arms of the main run span only
+\textbf{two} effective directions of measured property change (leakage-Jacobian
+singular values 5.33, 4.50, 0.49, 0.39, 0.14; bootstrap CIs in
+\texttt{results/reachable/}), so ``five properties'' should be read as three
+chemistries measured with two knobs.
