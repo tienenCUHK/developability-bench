@@ -9,7 +9,7 @@
 > 标准指标完全看不见；(2) 冻结模型上的闭式引导把性质移动 3–6 倍，配对 scTM 代价的 95% CI 全部跨 0，
 > 非劣性上界 0.028；(3) 两性质可独立控制；(4) 泄漏由奖励权重向量决定（GRAVY 把电荷推到 +20，窗口化聚集只漏 0.4）；
 > (5) **均值是错的汇总统计量**——HyperMPNN 中位数每骨架 −0.005、均值 −0.064 全来自 3 个骨架坍塌，
-> 且 13/35 骨架在所有制上都是天花板（无区分力）；(6) 换 oracle 绝对分差 0.15、臂级排序不保持。
+> 且 16/35 骨架在所有制上都超过 0.90（无区分力）；(6) 换 oracle 绝对分差 0.15、臂级排序不保持。
 > 我们给出可复用的三个量（可控性斜率 k、泄漏、逐骨架尾部分布）与一套协议（骨架为单元、配对 bootstrap、
 > Holm 校正、显式最小可检测效应 0.0147 scTM）。
 
@@ -40,8 +40,8 @@ a paired scTM cost whose 95% bootstrap CI contains zero for every arm and whose 
 relative). Two properties are independently controllable. Leakage is predictable from the reward weight vector:
 targeting GRAVY drives net charge from +0.2 to +20 while a windowed aggregation reward leaks 0.4 units. The arm
 mean is the wrong summary: HyperMPNN differs from ProteinMPNN by −0.005 scTM on the median backbone but −0.064 on
-average, because three of thirty-five backbones collapse by 0.55 to 0.63, and 13 of 35 backbones sit at ceiling for
-every arm and cannot discriminate at all. Finally, changing the oracle shifts absolute scTM by 0.15 and does not
+average, because three of thirty-five backbones collapse by 0.55 to 0.63, and 16 of 35 backbones sit at ceiling
+(above 0.90 for every arm) and cannot discriminate at all. Finally, changing the oracle shifts absolute scTM by 0.15 and does not
 preserve the arm ranking (Spearman −0.18 over nine arms), so single-leaderboard reporting is not defensible.
 
 We release the per-design matrix, aggregate intervals with an explicit minimum detectable effect of 0.0147 scTM, and a
@@ -71,7 +71,8 @@ could find reports this.
 which disagree by 6.0 charge units, are indistinguishable on every standard metric (scTM spans 0.78 to 0.88, and the
 spread is driven by one retrained model rather than by the property edits).
 
-**P4 — saturation.** More than a third of the benchmark backbones are at ceiling for every model, so those cells can
+**P4 — saturation.** Nearly half of the benchmark backbones are at ceiling for every model (16 of 35 above 0.90 on
+all arms), so those cells can
 only confirm agreement; and because arm differences are bimodal, the arm mean is dominated by a handful of
 catastrophic cells. An evaluation that reports only means therefore cannot tell "uniformly slightly worse" from
 "fine everywhere except three catastrophic failures".
@@ -331,8 +332,9 @@ them brings the mean to −0.014. These are not degenerate samples: all sixteen 
 composition entropy (3.3–4.0 bits) matches ProteinMPNN on the same backbones.
 
 Two consequences. A per-arm mean is the wrong summary statistic for a family with bimodal failure, which is why we
-release the full 35 × 10 matrix; and 13 of 35 backbones score above 0.92 for every arm with an arm-to-arm spread of
-0.01–0.03, so half of this benchmark cannot discriminate and the arm signal comes from the rest.
+release the full 35 × 10 matrix; and **16 of 35 backbones score above 0.90 for every arm** (10 above 0.92), with an
+arm-to-arm spread of 0.014 median, so nearly half of this benchmark cannot discriminate and the arm signal comes from
+the other 19.
 
 ### 4.6 The benchmark is also an experimental design
 
