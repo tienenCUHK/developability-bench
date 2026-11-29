@@ -45,18 +45,38 @@ ProteinMPNN samples residues in a random order and conditions on any subset of
 known positions, i.e.\ it \emph{is} an any-order autoregressive model.
 ProteinGuide's update for AO-ARMs multiplies the per-position categorical by a
 likelihood ratio. For a property that is linear in amino-acid composition,
-$\phi(a)=\sum_a n_a w_a$, that ratio is position-independent:
+$\phi(x) = \sum_i w_{x_i}$, and when the reward is evaluated on the composition
+of the \textbf{decoded prefix}, that ratio is position-independent:
 \[
   \log \tilde{p}(x_i{=}a \mid x_S)
   = \log p_\theta(a \mid x_S) - \lambda \cdot w_a + \mathrm{const},
 \]
-so guidance is \textbf{exactly} a constant per-amino-acid logit bias --- no
-predictor calls, no approximation. ProteinMPNN's sampler computes
+so the guided update is a constant per-amino-acid logit bias with no predictor
+call. \textbf{The qualification matters}: for the \emph{full} composition the
+ratio involves an expectation over the undecoded positions, and ProteinMPNN's
+conditionals are coupled across them, so the constant tilt is exact only for the
+decoded-prefix reward and is otherwise a \textbf{myopic (step-wise) tilt}, not
+the conditional marginal of a globally tilted distribution. A future-facing
+predictor recovers the exact update at $\sim$20 evaluations per position
+(ProteinGuide's TAG route, out of scope here). The same constant-tilt operation
+is also exposed by ProteinMPNN's own \texttt{bias\_AA} interface: our
+contribution is not the mechanism, but the demonstration that for
+composition-linear rewards any AO-ARM guidance reduces to it, and the measurement
+of what it costs. ProteinMPNN's sampler computes
 \texttt{softmax(logits/T + bias/T)}, hence we store $b = \lambda T$ to obtain an
-effective logit shift $\lambda$. Surface hydrophobicity uses a per-residue
-version, $b_{i,a} = -\lambda \cdot h_a \cdot s_i$, where $s_i \in \{0,1\}$
-marks exposure computed from the \textbf{input backbone} (C$\alpha$ neighbour
-count, median split), never from the design. Multi-property arms add the biases.
+effective logit shift $\lambda$; note that this keeps the tilt fixed
+\emph{relative to the logits}, so raising $T$ with $\lambda$ fixed applies a
+relatively stronger tilt (Appendix B.4).
+
+Three position-weighted versions are used. Surface:
+$b_{i,a} = -\lambda \cdot h_a \cdot s_i$ with $s_i \in \{0,1\}$ marking the
+exposed half of the \textbf{input backbone} (C$\alpha$ neighbour count, median
+split), never the design. Aggregation: $b_{i,a} = -\lambda \cdot h_a \cdot
+\hat{s}_i$, where $\hat{s}_i$ is the fraction of exposed positions within the
+5-residue window around $i$. GRAVY and charge are the unweighted composition
+tilts. $h_a = 1[a \in \{G,P,A,V,I,L,M,F,W,Y\}]$. Multi-property arms add the
+biases, which is why the surface and aggregation rewards share one amino-acid
+direction and differ only in where it is applied (Appendix B.7).
 
 \subsection{Metrics}
 \label{sec:metrics}

@@ -13,7 +13,7 @@ requested control), \textbf{leakage} (how far unrequested properties drift), and
 the \textbf{per-backbone tail} (worst-case behaviour instead of the arm mean).
 They show that current practice is measuring the wrong quantity in a way that is
 invisible to its own metrics.
-Published developability models move surface hydrophobicity by only 4 to 13\%
+Published developability models move surface hydrophobicity by only 5 to 13\%
 relative to ProteinMPNN and disagree with each other by 6.0 charge units, yet
 standard metrics cannot tell them apart. The controllability slope is
 linear and measurable on the full benchmark: $k = -0.010$ surface-apolar
@@ -24,13 +24,15 @@ can be raised tenfold with no measurable cost and the surface property falls
 58.6\%. Closed-form guidance on a frozen
 ProteinMPNN moves surface hydrophobicity by 32--42\%, aggregation-prone 5-mers
 by 42\% and net charge by 10.9 units, with a paired scTM cost whose 95\%
-bootstrap CI contains zero for every arm and whose upper bound is 0.028 scTM
-(3.4\% relative). Two properties are independently controllable. Leakage is
+bootstrap CI contains zero for every guided arm and whose worst-case lower
+bound is $-0.013$ scTM (1.6\% relative); across nine comparisons only the
+thermophile-retrained model is significantly worse ($-0.075$, Holm
+$p = 0.018$). Two properties are independently controllable. Leakage is
 predictable from the reward weight vector: targeting GRAVY drives net charge
 from $+0.2$ to $+20$ while a windowed aggregation reward leaks 0.4 units. The
-arm mean is the wrong summary: HyperMPNN differs from ProteinMPNN by $-0.005$
-scTM on the median backbone but $-0.064$ on average, because three of
-thirty-five backbones collapse by 0.55 to 0.63, and 16 of 35 backbones sit at
+arm mean is the wrong summary: HyperMPNN differs from ProteinMPNN by $-0.006$
+scTM on the median backbone but $-0.075$ on average, because three of 31
+backbones collapse by 0.55 to 0.63, and 16 of 35 backbones sit at
 ceiling (above 0.90 for every arm; 23 of 31 above 92\% of their own oracle
 ceiling) and cannot discriminate at all. Finally, changing the oracle shifts
 absolute scTM by 0.15 and does not preserve the arm ranking (Spearman $-0.18$
@@ -41,7 +43,7 @@ the one materially worse arm ($-0.111$ scTM, Holm $p = 0.0005$), guidance stays
 non-inferior, and the property-control rankings correlate at Spearman $+0.94$
 --- while the scTM leadership order among near-tied arms does not ($+0.37$,
 n.s.). We release the per-design matrix, aggregate intervals with an explicit minimum
-detectable effect of 0.0147 scTM, and a reproduction artifact. Budget allocation
+detectable effect of $\sim$0.015 scTM, and a reproduction artifact. Budget allocation
 matters as much as measurement: variance-proportional allocation reaches the same
 resolution at $2.4\times$ lower cost, while selection-based designs are
 irreparably biased. The protocol also points at a method: one scalar multiplier

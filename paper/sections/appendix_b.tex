@@ -80,24 +80,26 @@ coloured by scTM; open red squares are the published models, each a single point
 the 0.92--0.94 ceiling, so its residual ordering is noise dominated, which is why
 the oracle comparison above is read per arm rather than per design.
 
-\subsection*{B.4 Temperature ablation: diversity is the real axis}
+\subsection*{B.4 Temperature ablation: diversity, and a confound we did not control}
 \label{app:temperature}
 
 The main table sits at one temperature. Re-running the surface-guided arm at
-$T = 0.3$ (33 backbones, 8 designs per cell, 264 folds) raises diversity from
-0.277 to \textbf{0.390} --- the same direction ProteinMPNN moves with
-temperature --- and simultaneously lets guidance reach
-\textbf{$\bm{-70}$\% surface apolar and $\bm{-59}$\% aggregation}. The paired
-cost of moving from $T{=}0.1$ to $T{=}0.3$ inside the arm is
-$\Delta$scTM $= -0.0114$ (95\% CI $[-0.0228, +0.0016]$).
+$T = 0.3$ (33 backbones, 8 designs per cell) raises diversity from 0.280 to
+\textbf{0.390} on the same backbones, and lets guidance reach surface apolarity
+0.133 against 0.438 (\textbf{$\bm{-70}$\%} relative) and aggregation 0.089
+against 0.229.
 
-That is a genuine quality-diversity trade \emph{within} the arm, and it makes the
-comparison unambiguous: at $T{=}0.3$ the guided design set has higher diversity
-than the unguided baseline and higher scTM at once (0.390 and 0.8608 against
-0.278 and 0.8434). For a model family where diversity is a control variable
-rather than a nuisance, this is why we report the (diversity, scTM, property)
-surface instead of a single operating point.
-
+Two corrections matter. First, \textbf{$T{=}0.3$ does not improve foldability}:
+on the matched 33 backbones the unguided baseline is 0.8637 scTM and the
+$T{=}0.3$ arm is 0.8608, a paired difference of $-0.0029$ (95\% CI
+$[-0.0198, +0.0168]$); an earlier draft compared it against the 35-backbone
+baseline and concluded the opposite, which was a cross-sample error. Second, the
+ablation confounds temperature with effective tilt strength: the sampler
+computes \texttt{softmax(logits/T + b/T)} with stored $b = \lambda T$, so raising
+$T$ at fixed $\lambda$ makes the tilt larger relative to the model's own logits.
+The extra property movement is therefore partly a stronger-tilt effect, and this
+should be read as ``higher temperature gives more diversity and more control'',
+not as a clean temperature-only comparison.
 
 \begin{table}[H]
   \centering
@@ -111,7 +113,7 @@ surface instead of a single operating point.
     \toprule
     arm & diversity & scTM & surface apolar & aggregation 5-mer & recovery \\
     \midrule
-    ProteinMPNN ($T{=}0.1$, 8 designs) & 0.278 & 0.8434 & 0.438 & 0.217 & 0.439 \\
+    ProteinMPNN ($T{=}0.1$, 8 designs) & 0.280 & 0.8637 & 0.438 & 0.229 & 0.439 \\
     guide surf $\lambda$10 ($T{=}0.1$) & 0.277 & 0.8721 & 0.259 & 0.122 & 0.448 \\
     \textbf{guide surf $\lambda$10 ($T{=}0.3$)} & \textbf{0.390} & \textbf{0.8608} & \textbf{0.133} & \textbf{0.089} & 0.411 \\
     \bottomrule
@@ -128,13 +130,13 @@ surface instead of a single operating point.
     \toprule
     arm & \shortstack[r]{median per-backbone\\$\Delta$scTM} & \shortstack[r]{mean\\$\Delta$scTM} & \shortstack[r]{mean excluding\\collapses} & \shortstack[r]{max per-backbone\\collapse} \\
     \midrule
-    SolubleMPNN & $-0.001$ & $+0.0013$ & --- & 0.15 \\
-    \textbf{HyperMPNN} & $\bm{-0.005}$ & $\bm{-0.0635}$ & $\bm{-0.0140}$ & $\bm{0.63}$ \\
-    MembraneMPNN (global) & $-0.001$ & $+0.0207$ & --- & 0.49 \\
-    LigandMPNN & $+0.002$ & $+0.0176$ & --- & 0.50 \\
-    guide surf $\lambda$10 & $+0.001$ & $+0.0066$ & --- & 0.18 \\
-    guide agg $\lambda$10 & $+0.001$ & $+0.0081$ & --- & 0.16 \\
-    guide charge $\lambda{+}3$ & $-0.001$ & $-0.0019$ & --- & 0.09 \\
+    SolubleMPNN & $-0.001$ & $-0.0035$ & --- & 0.15 \\
+    \textbf{HyperMPNN} & $\bm{-0.006}$ & $\bm{-0.0748}$ & $\bm{-0.0194}$ & $\bm{0.63}$ \\
+    MembraneMPNN (global) & $-0.001$ & $+0.0061$ & --- & 0.15 \\
+    LigandMPNN & $+0.002$ & $+0.0027$ & --- & 0.10 \\
+    guide surf $\lambda$10 & $-0.000$ & $+0.0044$ & --- & 0.18 \\
+    guide agg $\lambda$10 & $-0.001$ & $+0.0073$ & --- & 0.16 \\
+    guide charge $\lambda{+}3$ & $-0.001$ & $-0.0002$ & --- & 0.09 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -188,6 +190,21 @@ surface instead of a single operating point.
   \end{tabular}
 \end{table}
 
+\emph{Constraint-aware control: motivation.} The protocol says what a method
+should optimise: move the target, respect the others. The closed form answers the
+first half only, and \S\ref{sec:slope-leakage} shows the consequence --- a GRAVY
+tilt loads positive charge because its weight vector is negative on K and R. That
+failure is structural, so we test whether it can be bounded.
+
+\emph{Table B.6 note (continued).} On 33 backbones with a charge budget of one
+unit per 100 residues, unconstrained GRAVY at $\lambda{=}4$ moves GRAVY by
+$-1.52$ and charge by $\bm{+10.46}$; with $\mu$ solved it moves GRAVY by $-1.23$
+and charge by $\bm{-0.37}$ (Table~\ref{tab:ccg}). The bound cuts leakage by 96\%
+and retains 81\% of the targeted movement, and it also recovers 0.026 scTM over
+the unconstrained arm --- charge loading was itself costing structure. Per
+backbone it is imperfect (20 of 33 inside budget), because a constraint holds on
+the quantity the benchmark reports, not on individual designs.
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.72\linewidth]{figs/fig4_design_study.png}
@@ -218,11 +235,6 @@ temperature 0.1, fixed seed. The main table is this 16-design run; a predecessor
 run at 8 designs per cell is kept in \texttt{results/AGGREGATE.md} and is used
 only for the temperature ablation.
 
-\emph{Seed-to-seed floor.} Seed 0 $\to$ seed 1, same weights and temperature:
-$\Delta$scTM = $\bm{-0.0010}$, 95\% CI $[-0.0086, +0.0076]$ (35 backbones). This
-$\pm 0.008$ band is the resolution floor of the benchmark and the reason every
-comparison below is paired.
-
 \emph{Experimental-design simulation, full text.} Simulating eight designs over
 five budgets (2{,}000 draws each; variance model fitted to the measured
 within-cell standard deviations; Figure~\ref{fig:design-appendix}) gives three
@@ -246,27 +258,15 @@ $3\times3$ grid of surface $\lambda \in \{0,5,10\}$ against charge
 $\lambda \in \{-2,0,+2\}$ (432 designs). Rows move surface apolarity while charge
 barely changes and columns do the converse: the axes are close to orthogonal and
 scTM stays in 0.9229--0.9348 across the plane
-(Figure~\ref{fig:control-plane-appendix}, Table~\ref{tab:control-plane}).
+(Figure~\ref{fig:control-plane-appendix}, Table~\ref{tab:control-plane}). The
+full-benchmark arms reproduce this (surf10/charge$-2$ vs surf10/charge$+2$ on the
+31 complete-case backbones: surface 0.245 vs 0.252, charge $+12.51$ vs $-9.10$).
 
-\emph{Control-plane orthogonality on the full benchmark.} The 35-backbone table
-reproduces this (surf10/charge$-2$ vs surf10/charge$+2$: surface 0.250 vs 0.258,
-charge $+12.83$ vs $-8.70$).
-
-\emph{Diversity is matched across arms.} Across the ten arms the measured
-diversity spans only 0.256 to 0.292, and it correlates \emph{positively} with
-scTM ($r = +0.61$ across arms): the arms that fold better are also the more
-diverse ones, so no arm is buying quality with diversity. Comparisons are
-therefore already at matched diversity and an explicit S@D curve would not
-change the ordering.
-
-\emph{Saturation of the self-chosen set.} \textbf{16 of 35 backbones score above
-0.90 for every arm} (10 above 0.92), with an arm-to-arm spread of 0.014 median, so
-nearly half of this benchmark cannot discriminate and the arm signal comes from
-the other 19.
-
-\emph{Arm means hide bimodal failure.} A per-arm mean is the wrong summary
-statistic for a family with bimodal failure, which is why we release the full
-$35 \times 10$ matrix rather than only the aggregate.
+\emph{Arm means and saturation.} A per-arm mean is the wrong summary statistic
+for a family with bimodal failure, which is why we release the full per-backbone
+matrix rather than only the aggregate; and the 31-backbone complete-case set is
+74\% saturated against its own oracle ceiling (23 of 31 above 92\%), so most of
+the discriminating signal comes from the tail.
 
 \emph{HyperMPNN collapse is not degeneracy.} These are not degenerate samples:
 all sixteen designs per cell are unique and their composition entropy (3.3--4.0
@@ -303,6 +303,16 @@ ESMFold~\cite{esmfold}.
 \emph{Second-oracle caveat.} The Protenix run is single-sequence (no MSA), a
 deliberately cheap and degraded usage; it is used only to test direction, not to
 rank.
+
+\emph{Predicting the floor cheaply.} The full sweep costs 64 refolds per
+backbone. A linear extrapolation from $\lambda = 2$ and 5 \textbf{fails} (MAE
+0.169, overshooting by 0.165; at $R = 0.15$ it calls 16 backbones satisfiable that
+are not) because the local slope is twice the global one. The response is closer
+to multiplicative: a \textbf{log-linear} two-point probe at the same 50\% budget
+gives MAE 0.045 and 27/35 correct calls, and leave-one-out calibration reaches MAE
+0.023 with 32/35. From the structure alone --- no model run, model-free PDB
+features --- a ridge regression reaches leave-one-out $\bm{R^2 = 0.35}$ and ranks
+satisfiable versus unsatisfiable backbones at $\bm{AUC\ 0.83}$ ($R = 0.15$).
 
 \emph{Structure-only triage.} Satisfiability is therefore partly a structure
 property: enough to triage which backbones deserve a fold budget, not enough to

@@ -62,15 +62,19 @@ Our contributions:
   MembraneMPNN, LigandMPNN) against jointly-scored guidance arms on 35 backbones
   and 5,936 designs, with a second oracle.
 \item \textbf{Five findings about current practice}, each tied to a measured
-  failure: 4--13\% property movement, 6.0 units of inter-model disagreement
-  invisible to standard metrics, bimodal tail behaviour hidden by means, a third
-  of the benchmark saturated, and a ranking that does not survive a change of
-  oracle. Two further results follow from measuring control on the full
-  benchmark: the control-folding frontier is flat over a tenfold range of control
-  strength, and the position-specific part of the reward is load-bearing (a
-  global penalty controls the target better but costs 0.033 scTM and leaks
-  charge). The benchmark itself obeys the same laws: arm choice explains 3.8\%
-  of scTM variance against 73.9\% for backbone choice.
+  failure: 5--13\% property movement, 6.0 units of inter-model disagreement
+  invisible to standard metrics, bimodal tail behaviour hidden by means, half of
+  the benchmark saturated against its own oracle ceiling, and a ranking that does
+  not survive a change of oracle. Two further results follow from measuring
+  control on the full benchmark: the control-folding frontier is flat over a
+  tenfold range of control strength, and the position-specific part of the reward
+  is load-bearing (a global penalty controls the target better but costs 0.033
+  scTM and leaks charge). The benchmark itself obeys the same laws: arm choice
+  explains 3.8\% of scTM variance against 73.9\% for backbone choice.
+
+  The one effect that survives a nine-way Holm correction is the retrained arm's
+  foldability loss ($-0.075$ scTM, Holm $p = 0.018$); no guidance arm is
+  distinguishable from baseline.
 \item \textbf{A closed-form guidance baseline and its constrained extension}:
   for composition-linear properties, ProteinGuide's any-order-autoregressive
   guidance reduces to a constant per-amino-acid logit bias, so a frozen
