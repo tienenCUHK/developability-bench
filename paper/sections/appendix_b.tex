@@ -332,3 +332,35 @@ three resulting chemistries span rank 3. The nine arms of the main run span only
 singular values 5.33, 4.50, 0.49, 0.39, 0.14; bootstrap CIs in
 \texttt{results/reachable/}), so ``five properties'' should be read as three
 chemistries measured with two knobs.
+
+\textbf{Table B.9 Independent physical check of the surface result.} Ten backbones,
+8 designs per arm, refolded with the same ESMFold protocol; Shrake--Rupley SASA
+(N/CA/C/O, 1.4\,\AA\ probe, 64-point sphere) computed on the \emph{refolded design},
+then averaged per backbone. \emph{SASA apolar} is apolar SASA over total SASA;
+\emph{surf fraction} is the fraction of residues with SASA $>25$\,\AA$^2$ that are
+apolar. Deltas are paired per backbone versus ProteinMPNN ($n=10$, bootstrap 95\%
+CI).
+
+\begin{table}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+arm & $n$ & SASA$_{ap}$ & surf frac. & $\Delta$SASA$_{ap}$ & $\Delta$surf & $\Delta$scTM \\
+\midrule
+ProteinMPNN & 72 & 0.491 & 0.491 & --- & --- & --- \\
+SolubleMPNN & 72 & 0.466 & 0.470 & $-0.025$ [$-0.043$, $-0.006$] & $-0.021$ [$-0.041$, $+0.000$] & $+0.028$ [$-0.009$, $+0.074$] \\
+HyperMPNN & 72 & 0.469 & 0.471 & $-0.022$ [$-0.053$, $+0.007$] & $-0.020$ [$-0.054$, $+0.010$] & $-0.036$ [$-0.176$, $+0.063$] \\
+guide surf $\lambda10$ & 72 & 0.408 & 0.419 & $\bm{-0.083}$ [$-0.104$, $-0.062$] & $\bm{-0.072}$ [$-0.093$, $-0.048$] & $+0.026$ [$-0.009$, $+0.071$] \\
+guide agg $\lambda10$ & 72 & 0.421 & 0.431 & $\bm{-0.070}$ [$-0.087$, $-0.056$] & $-0.059$ [$-0.076$, $-0.044$] & $+0.036$ [$-0.003$, $+0.089$] \\
+\bottomrule
+\end{tabular}}
+\caption{Independent Shrake--Rupley SASA measurement on refolded designs.}
+\end{table}
+
+The guided arms move the physically measured hydrophobic surface two to four times
+further than any published model, and the conclusion does not depend on counting
+glycine and proline as apolar: excluding both gives $-0.064$ [$-0.081$, $-0.045$]
+for the surface-guided arm. The refolded scTM of the guided designs is not lower
+than the baseline's ($+0.026$, CI containing zero).
+

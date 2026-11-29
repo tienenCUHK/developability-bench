@@ -288,7 +288,9 @@ to clear a nine-way correction, and it is the effect of retraining the prior.
 **HyperMPNN** carries it: **−0.0748 scTM** (CI [−0.1444, −0.0190]) for a 4.7% surface reduction, with recovery falling
 from 0.458 to 0.396 (−13.5% relative). No other arm is distinguishable from the baseline on foldability, and
 **MembraneMPNN**, which appeared to improve at 8 designs per cell, does not at 16 (+0.0061, Holm p = 1.00).
-The guided arms move the target property 3–9× further than any published model and stay on the zero-cost line.
+The guided arms move the target property 3–9× further than any published model and stay on the zero-cost line; the
+reduction also survives an **independent** Shrake–Rupley SASA measurement taken on the refolded designs rather than on
+the input-backbone proxy (Appendix B.9), so it is not an artefact of the metric the guides optimise.
 
 ![Figure 1](figs/fig2_property_vs_sctm.png)
 
@@ -613,6 +615,40 @@ two knobs.
 | HyperMPNN | 0.6389 | −0.0117 [−0.0303, +0.0056] | 0.18 | 0.55 | 0.456 |
 | guide surf λ10 | 0.6484 | −0.0021 [−0.0159, +0.0122] | 0.74 | 1.00 | 0.278 |
 
+**Table B.6 Constraint-aware guidance on a deliberately adversarial objective (33 backbones, 16 designs per cell).**
+The constraint holds at the arm level: 20 of 33 backbones stay inside the per-residue charge budget, because net charge
+varies by several units between designs, so a bound applies to the quantity the benchmark reports rather than to
+individual designs.
+
+| arm | ΔGRAVY | Δ net charge | mean scTM | ΔscTM vs ProteinMPNN [95% CI] |
+|---|---|---|---|---|
+| unconstrained GRAVY λ=4 | −1.52 | **+10.46** | 0.796 | **−0.068** [−0.128, −0.018] |
+| constraint-aware (μ solved) | −1.23 | **−0.37** | 0.821 | **−0.042** [−0.084, −0.008] |
+| retained target movement | **81%** | leakage cut **96%** | — | **+0.026 recovered** |
+
+![Figure B.2](figs/fig4_design_study.png)
+
+*Figure B.2. Benchmark construction as an experimental-design problem. Left: precision per folding budget. Middle: rank
+recovery. Right: bias of the HyperMPNN effect. Allocation controls variance, selection controls bias.*
+
+**Table B.9 Independent physical check of the surface result.** Ten backbones, 8 designs per arm, refolded with the
+same ESMFold protocol; Shrake–Rupley SASA (N/CA/C/O, 1.4 Å probe, 64-point sphere) computed on the **refolded design**,
+then averaged per backbone. `SASA apolar` is apolar SASA over total SASA; `surf fraction` is the fraction of residues
+with SASA > 25 Å² that are apolar. Deltas are paired per backbone versus ProteinMPNN (n = 10, bootstrap 95% CI).
+
+| arm | n des | SASA apolar | surf fraction | Δ SASA apolar | Δ surf fraction | Δ scTM |
+|---|---|---|---|---|---|---|
+| ProteinMPNN | 72 | 0.491 | 0.491 | — | — | — |
+| SolubleMPNN | 72 | 0.466 | 0.470 | −0.025 [−0.043, −0.006] | −0.021 [−0.041, +0.000] | +0.028 [−0.009, +0.074] |
+| HyperMPNN | 72 | 0.469 | 0.471 | −0.022 [−0.053, +0.007] | −0.020 [−0.054, +0.010] | −0.036 [−0.176, +0.063] |
+| guide surf λ10 | 72 | 0.408 | 0.419 | **−0.083 [−0.104, −0.062]** | **−0.072 [−0.093, −0.048]** | +0.026 [−0.009, +0.071] |
+| guide agg λ10 | 72 | 0.421 | 0.431 | **−0.070 [−0.087, −0.056]** | −0.059 [−0.076, −0.044] | +0.036 [−0.003, +0.089] |
+
+The guided arms move the physically measured hydrophobic surface two to four times further than any published model,
+and the conclusion does not depend on counting glycine and proline as apolar: excluding both gives −0.064
+[−0.081, −0.045] for the surface-guided arm. The refolded scTM of the guided designs is not lower than the baseline's
+(+0.026, CI containing zero).
+
 ---
 
 ## Appendix C — Reproducibility and data availability
@@ -648,18 +684,3 @@ two knobs.
    +0.006 (CI [−0.003, +0.018]) and LigandMPNN from +0.018 to +0.003. We therefore do not claim a membrane or ligand
    scTM gain.
 
-**Table B.6 Constraint-aware guidance on a deliberately adversarial objective (33 backbones, 16 designs per cell).**
-The constraint holds at the arm level: 20 of 33 backbones stay inside the per-residue charge budget, because net charge
-varies by several units between designs, so a bound applies to the quantity the benchmark reports rather than to
-individual designs.
-
-| arm | ΔGRAVY | Δ net charge | mean scTM | ΔscTM vs ProteinMPNN [95% CI] |
-|---|---|---|---|---|
-| unconstrained GRAVY λ=4 | −1.52 | **+10.46** | 0.796 | **−0.068** [−0.128, −0.018] |
-| constraint-aware (μ solved) | −1.23 | **−0.37** | 0.821 | **−0.042** [−0.084, −0.008] |
-| retained target movement | **81%** | leakage cut **96%** | — | **+0.026 recovered** |
-
-![Figure B.2](figs/fig4_design_study.png)
-
-*Figure B.2. Benchmark construction as an experimental-design problem. Left: precision per folding budget. Middle: rank
-recovery. Right: bias of the HyperMPNN effect. Allocation controls variance, selection controls bias.*
