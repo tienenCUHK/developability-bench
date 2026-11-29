@@ -180,6 +180,9 @@ so guidance is **exactly** a constant per-amino-acid logit bias — no predictor
 - **recovery**: identity to the native sequence.
 - **diversity**: mean pairwise Hamming within the design set of one (arm, backbone) cell (16 designs in the main run, 8 in the §4.1b ablation).
 - **controllability slope *k***: OLS slope of achieved property on requested λ.
+- **exposure proxy**: the less-buried half of residues by Cα neighbour count, not SASA. Against Shrake–Rupley SASA it
+  agrees on 65–76% of residues (ρ = −0.38 to −0.59), so absolute surface numbers are not comparable with SAP-type
+  scores (Appendix A).
 - **leakage**: Σ_{j≠target} |Δφ_j| normalised by |Δφ_target|. These five properties span three independent
   chemistries, not five (Appendix B.7).
 - **oracle ceiling and normalised scTM**: scTM is bounded by how well the folding oracle reproduces the *input*
@@ -221,7 +224,11 @@ is four times the corrected threshold, is the only effect of a size this benchma
 | guide surf10/charge−2 | 528 | 0.250 | 0.112 | **+12.83** | 9.94 | 0.444 | 0.276 | 0.8726 |
 | guide surf10/charge+2 | 528 | 0.258 | 0.120 | **−8.70** | 5.57 | 0.448 | 0.266 | 0.8671 |
 
-Folded backbones per arm: 35 for ProteinMPNN/SolubleMPNN/HyperMPNN, 33 for MembraneMPNN/LigandMPNN and the guided arms (two backbones failed to sample for those arms). All comparisons are paired, so the differing counts do not affect the intervals.
+Folded backbones per arm: 35 for ProteinMPNN/SolubleMPNN/HyperMPNN, 33 for MembraneMPNN/LigandMPNN and the guided
+arms. The two missing backbones are tool-specific, not random: the LigandMPNN family loses 1AYE and 1BNI (a prody
+shape mismatch inside the client) and the guided arms lose 1QYS and 1TEN (bias-length mismatch — 1QYS contains an MSE
+residue and 1TEN a residue without a Cα, so the per-residue bias is one short). All comparisons are paired, so the
+differing counts do not affect the intervals.
 
 **Repeatability.** Seed 0 → seed 1, same weights and temperature: ΔscTM = **−0.0010**, 95% CI [−0.0086, +0.0076] (35 backbones). This ±0.008 band is the resolution floor of the benchmark and the reason every comparison below is paired.
 
@@ -286,6 +293,9 @@ The slope *k* is measured on the full benchmark, not a pilot. We swept the surfa
 | 5 | 0.308 | 0.136 | +1.60 | 0.8472 | +0.0028 [−0.0054, +0.0123] |
 | 10 | 0.253 | 0.114 | +1.52 | 0.8507 | +0.0062 [−0.0051, +0.0207] |
 | 20 | **0.178** | 0.094 | +1.74 | 0.8471 | +0.0027 [−0.0133, +0.0218] |
+
+The λ=10 row covers 35 backbones, while the same arm in the main results table covers 33 (it is re-sampled here for
+the two tool-failure backbones), which is why its surface value differs by 0.006.
 
 Fitting a line per backbone (OLS over the four λ values) and averaging over backbones gives
 **k_surface = −0.01005 surface-apolar fraction per λ unit**, 95% bootstrap CI [−0.01113, −0.00905], with mean
@@ -388,6 +398,13 @@ sets, with the same top arm in each.
 This is the same lesson as §4.5 at the level of backbone sets: among arms that are near-tied, "which is best" is a
 property of the sample, not of the models.
 
+**The CASP15 blind check says the same thing at lower power.** On 45 CASP15 domains (four arms, 8 designs each) no
+arm differs from ProteinMPNN — HyperMPNN is still the most negative (−0.0117, 95% CI [−0.030, +0.006]) but 45 domains
+are not enough to resolve it — and the property rankings are again preserved, with surface apolarity giving an
+identical ordering across the four arms (Spearman +1.00) and aggregation and charge-leakage +0.80. Normalised by its
+own oracle ceiling (0.645) CASP15 is the most saturated set we have (25/42 = 60%), which is what one expects of blind
+CASP targets that every method has seen in some form. Full per-arm values are in Table B.8.
+
 **Absolute scTM is not comparable across sets, and we can say why.** Folding each backbone's own native sequence with
 the same oracle gives a ceiling of **0.674** on the CATH split (median 0.731; 70% below 0.8) against **0.892** on our
 35 backbones. Designs reach **0.98×** their backbone's own ceiling on CATH (1.02× for ProteinMPNN alone), and design and native
@@ -450,15 +467,13 @@ individual designs.
 
 ---
 
-## 6. Limitations---
-
 ## 6. Limitations
 
 One regime (35 soluble monomers, one temperature), composition-linear objectives only, two computational oracles and
 no wet lab; effects below the 0.008 scTM floor are unresolved, and 1TEN carries an alignment artefact worth about
-+0.015 to two arms. The itemised list is in Appendix D.
-
----
++0.015 to two arms. The "control is free" result is scoped to **weakly coupled linear properties**; for strongly
+coupled objectives such as stability or expression a prior shift or reinforcement learning is still required (§5), and
+nothing here should be extrapolated to non-linear developability predictors. The itemised list is in Appendix D.
 
 ---
 
@@ -558,6 +573,16 @@ readout of the same charge chemistry; the three resulting chemistries span rank 
 only **two** effective directions of measured property change (leakage-Jacobian singular values 5.33, 4.50, 0.49, 0.39,
 0.14; bootstrap CIs in `results/reachable/`), so "five properties" should be read as three chemistries measured with
 two knobs.
+
+**Table B.8 CASP15 external blind check.** 45 domains, 8 designs per cell; paired bootstrap versus ProteinMPNN
+(B = 10,000, n = 45, Holm over three comparisons). The ceiling is the same-oracle native-refold scTM of each domain.
+
+| arm | scTM | ΔscTM [95% CI] | p (raw) | p (Holm) | surface apolar |
+|---|---|---|---|---|---|
+| ProteinMPNN | 0.6506 | — | — | — | 0.556 |
+| SolubleMPNN | 0.6461 | −0.0045 [−0.0185, +0.0090] | 0.50 | 1.00 | 0.398 |
+| HyperMPNN | 0.6389 | −0.0117 [−0.0303, +0.0056] | 0.18 | 0.55 | 0.456 |
+| guide surf λ10 | 0.6484 | −0.0021 [−0.0159, +0.0122] | 0.74 | 1.00 | 0.278 |
 
 ---
 

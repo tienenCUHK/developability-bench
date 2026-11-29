@@ -69,6 +69,10 @@ count, median split), never from the design. Multi-property arms add the biases.
   (arm, backbone) cell (16 designs in the main run, 8 in the \S4.1b ablation).
 \item \textbf{controllability slope $k$}: OLS slope of achieved property on
   requested $\lambda$.
+\item \textbf{exposure proxy}: the less-buried half of residues by C$\alpha$
+  neighbour count, not SASA. Against Shrake--Rupley SASA it agrees on 65--76\%
+  of residues ($\rho = -0.38$ to $-0.59$), so absolute surface numbers are not
+  comparable with SAP-type scores (Appendix A).
 \item \textbf{leakage}: $\sum_{j\neq\mathrm{target}} |\Delta\phi_j|$
   normalised by $|\Delta\phi_{\mathrm{target}}|$.
   These five properties span three independent chemistries, not five

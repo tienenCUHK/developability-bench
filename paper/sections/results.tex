@@ -35,9 +35,13 @@
 \end{table*}
 
 Folded backbones per arm: 35 for ProteinMPNN/SolubleMPNN/HyperMPNN, 33 for
-MembraneMPNN/LigandMPNN and the guided arms (two backbones failed to sample for
-those arms). All comparisons are paired, so the differing counts do not affect
-the intervals (seed-to-seed floor $\pm 0.008$; Appendix B.7).
+MembraneMPNN/LigandMPNN and the guided arms. The two missing backbones are
+tool-specific, not random: the LigandMPNN family loses 1AYE and 1BNI (a prody
+shape mismatch inside the client) and the guided arms lose 1QYS and 1TEN
+(bias-length mismatch --- 1QYS contains an MSE residue and 1TEN a residue
+without a C$\alpha$, so the per-residue bias is one short). All comparisons are
+paired, so the differing counts do not affect the intervals (seed-to-seed floor
+$\pm 0.008$; Appendix B.7).
 
 \begin{table*}[htbp]
   \centering
@@ -105,11 +109,10 @@ insensitive to correction.
 \subsection{Two properties, independently controlled}
 \label{sec:control-plane}
 
-On a 7-backbone pilot we swept a $3\times3$ grid of surface $\lambda \in \{0,5,10\}$
-against charge $\lambda \in \{-2,0,+2\}$ (432 designs). Rows move
-surface apolarity while charge barely changes and columns do the converse: the
-axes are close to orthogonal and scTM stays in 0.9229--0.9348 across the plane
-(Figure~\ref{fig:control-plane-appendix}, Table~\ref{tab:control-plane}).
+On a 7-backbone pilot the two axes turn out to be close to orthogonal, with
+scTM staying in 0.9229--0.9348 across the plane
+(Figure~\ref{fig:control-plane-appendix}, Table~\ref{tab:control-plane}; full
+paragraph in Appendix B.7).
 
 \subsection{Controllability slope and leakage}
 \label{sec:slope-leakage}
@@ -136,6 +139,10 @@ all 35 backbones (560 designs per $\lambda$, 2,240 designs, all folded):
   16 designs per cell, 35 backbones).}
   \label{tab:lambda-sweep}
 \end{table*}
+
+The $\lambda{=}10$ row covers 35 backbones, while the same arm in the main results table
+covers 33 (it is re-sampled here for the two tool-failure backbones), which is why its
+surface value differs by 0.006.
 
 Fitting a line per backbone (OLS over the four $\lambda$ values) and averaging
 over backbones gives \textbf{$k_{\mathrm{surface}} = \bm{-0.01005}$
@@ -177,19 +184,8 @@ but leaves charge and pI near the baseline (Figure~\ref{fig:leakage} in Appendix
 \subsection{Oracle agreement: the conclusion holds, the ranking does not}
 \label{sec:oracle}
 
-Per-arm values for both oracles are in Table~\ref{tab:oracle} (second-oracle setup: Appendix B.7). Three observations:
-\begin{enumerate}
-\item \textbf{Absolute scale differs by 0.15} (ESMFold $\approx$0.93,
-  single-sequence Protenix $\approx$0.72--0.81), so scTM is not comparable
-  across oracles.
-\item \textbf{Arm ranking is essentially unrelated}: Spearman across the 9 arms
-  = $\bm{-0.18}$ ($p = 0.64$) --- the two oracles do not rank the arms
-  consistently on this subset.
-\item \textbf{The claim survives}: under Protenix \emph{every} arm beats
-  vanilla ($+0.01$ to $+0.08$), with the two guidance arms on top; under
-  ESMFold every arm is within $\pm 0.008$ of vanilla. ``Control does not cost
-  foldability'' is oracle-robust even though ``which arm is best'' is not (Appendix B.7).
-\end{enumerate}
+Per-arm values for both oracles are in Table~\ref{tab:oracle} (second-oracle
+setup and observations: Appendix B.7).
 
 \subsection{Per-backbone heterogeneity: arm means hide bimodal failure}
 \label{sec:heterogeneity}
@@ -209,18 +205,15 @@ effect at \textbf{3.8\%} of the variance, the backbone effect at
 you choose is a sixth as influential as which backbone you choose.
 
 Simulating eight designs over five budgets (2{,}000 draws each; variance model
-fitted to the measured within-cell standard deviations; Figure~\ref{fig:design-appendix})
-gives three results. \textbf{Allocation, not repetition, controls precision}:
-allocating in proportion to each backbone's contrast variance reaches the
-paper's corrected MDE at \textbf{157 folds per arm} against \textbf{373} for
-uniform allocation --- $\bm{2.4\times}$ cheaper at the same estimand.
-\textbf{Selection controls bias, and budget does not fix it}: the HyperMPNN
-effect estimated from the twelve most discriminating backbones is
-$\bm{-0.111}$ \textbf{at every budget} from 31 to 496 folds per arm, and the
-thirteen least discriminating backbones give the tightest interval in the study
-(half-width 0.0014) with bias $+0.071$. \textbf{The number of backbones is a hard
-floor}: a random twelve-backbone design is unbiased but never falls below
-half-width \textbf{0.0245}.
+fitted to the measured within-cell standard deviations;
+Figure~\ref{fig:design-appendix}) gives three results.
+\textbf{Allocation, not repetition, controls precision}: proportional allocation
+reaches the corrected MDE at \textbf{157 folds per arm} against \textbf{373}
+uniform ($\bm{2.4\times}$ cheaper).
+\textbf{Selection controls bias, and budget does not fix it}: the twelve most
+discriminating backbones give $\bm{-0.111}$ at every budget.
+\textbf{The number of backbones is a hard floor}: a random twelve-backbone
+design never falls below half-width \textbf{0.0245}.
 
 \subsection{Does it transfer? A community split we did not choose}
 \label{sec:transfer}
@@ -272,6 +265,17 @@ sign: MembraneMPNN goes from $+0.021$ to $-0.014$, SolubleMPNN from $+0.001$ to
 $-0.004$. This is the same lesson as \S\ref{sec:heterogeneity} at the level of
 backbone sets: among arms that are near-tied, ``which is best'' is a property of
 the sample, not of the models.
+
+\textbf{The CASP15 blind check says the same thing at lower power.} On 45
+CASP15 domains (four arms, 8 designs each) no arm differs from ProteinMPNN ---
+HyperMPNN is still the most negative ($-0.0117$, 95\% CI $[-0.030, +0.006]$) but
+45 domains are not enough to resolve it --- and the property rankings are again
+preserved, with surface apolarity giving an identical ordering across the four
+arms (Spearman $+1.00$) and aggregation and charge-leakage $+0.80$. Normalised
+by its own oracle ceiling (0.645) CASP15 is the most saturated set we have
+($25/42 = 60\%$), which is what one expects of blind CASP targets that every
+method has seen in some form. Full per-arm values are in
+Table~\ref{tab:casp15}.
 
 \textbf{Absolute scTM is not comparable across sets, and we can say why.}
 Folding each backbone's own native sequence with the same oracle gives a ceiling
