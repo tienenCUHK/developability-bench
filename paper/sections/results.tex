@@ -83,13 +83,8 @@ to move.
 \paragraph{What ``zero cost'' means quantitatively.}
 The paired \textbf{lower} 95\% confidence limits of the eight non-HyperMPNN arms
 are $-0.0133$ to $-0.0028$ scTM, so the largest foldability cost the data allow
-is \textbf{0.014 scTM (about 1.6\% relative)}; their point estimates sit at or
-above zero. ``Zero cost'' is shorthand for that bound, not for a null effect.
-
-\paragraph{Diversity is matched and does not explain the result.}
-Measured diversity spans only 0.260 to 0.293 across the eleven rows, so
-comparisons are already at matched diversity; an explicit S@D curve would not
-change the ordering.
+is \textbf{0.014 scTM (about 1.6\% relative)}; their point estimates sit within 0.0002 of zero or
+above. ``Zero cost'' is shorthand for that bound, not for a null effect.
 
 \paragraph{Multiple comparisons.}
 Nine comparisons against one baseline; \textbf{only HyperMPNN survives Holm}
@@ -105,7 +100,7 @@ at 16 ($+0.0061$, Holm $p = 1.00$). The guided arms move the target property
 3--9$\times$ further than any published model and stay on the zero-cost line;
 the reduction also survives an \textbf{independent} Shrake--Rupley SASA
 measurement taken on the refolded designs rather than on the input-backbone
-proxy (Appendix B.9), so it is not an artefact of the metric the guides optimise.
+proxy (Appendix B.8), so it is not an artefact of the metric the guides optimise.
 
 \begin{figure*}[htbp]
   \centering
@@ -127,9 +122,9 @@ detected.
 \subsection{Two properties, independently controlled}
 \label{sec:control-plane}
 
-On a 7-backbone pilot the two axes are close to orthogonal
+The 7-backbone pilot axes are close to orthogonal
 (Figure~\ref{fig:control-plane-appendix}, Table~\ref{tab:control-plane};
-Appendix B.7).
+Appendix B.9).
 
 \subsection{Controllability slope and leakage}
 \label{sec:slope-leakage}
@@ -194,15 +189,15 @@ Kyte--Doolittle assigns negative weights to K and R, so optimising GRAVY
 necessarily loads positive charge: at $\lambda{=}4$ on the pilot set, GRAVY is
 $-1.63$ with net charge $+9.6$ and pI 9.8, while scTM stays at 0.926. The
 aggregation reward, whose weight vector is nearly orthogonal to charge, leaks
-0.0 units. Surface targeting leaks into aggregation monotonically (0.171 $\to$
+0.2 units. Surface targeting leaks into aggregation monotonically (0.171 $\to$
 0.094 across the sweep) because the two penalties share the apolar residue set,
 but leaves charge and pI near the baseline (Figure~\ref{fig:leakage} in Appendix B).
 
 \subsection{Oracle agreement: the conclusion holds, the ranking does not}
 \label{sec:oracle}
 
-Per-arm values for both oracles are in Table~\ref{tab:oracle}; setup and
-observations are in Appendix B.7.
+Per-arm values are in Table~\ref{tab:oracle}; setup and observations are in
+Appendix B.9.
 
 \subsection{Per-backbone heterogeneity: arm means hide bimodal failure}
 \label{sec:heterogeneity}
@@ -210,7 +205,7 @@ Averaging over backbones is a lossy summary. HyperMPNN differs from ProteinMPNN
 by \textbf{$-0.006$ on the median backbone} but \textbf{$-0.075$ on average}:
 most backbones sit within $\pm 0.05$, while three collapse completely --- 1SRL,
 1TIT and 3PGK, by 0.55 to 0.63 --- and carry most of the arm's total absolute
-change. Removing them brings the mean to $-0.019$ (Appendix B.7).
+change. Removing them brings the mean to $-0.019$ (Appendix B.9).
 
 Because arm differences are bimodal and 23 of the 31 complete-case backbones sit
 above 92\% of their own oracle ceiling, the arm mean is the wrong summary
@@ -223,9 +218,7 @@ statistic; the full matrix is released.
 two-way decomposition of the $31 \times 10$ scTM matrix places the arm main
 effect at \textbf{3.8\%} of the variance, the backbone effect at
 \textbf{73.9\%}, and the interaction at \textbf{22.3\%} ($F = 22.6$): which model
-you choose is a sixth as influential as which backbone you choose. Simulating
-eight designs over five budgets (Figure~\ref{fig:design-appendix}) gives three
-results, tabulated in Appendix B.7.
+you choose is a sixth as influential as which backbone you choose.
 
 \subsection{Does it transfer? A community split we did not choose}
 \label{sec:transfer}
@@ -272,9 +265,9 @@ Spearman $\bm{+0.94}$ (permutation $p = 0.017$) across the two backbone sets,
 with the same top arm in each.
 
 \textbf{The scTM leadership order does not.} Across the six arms, the
-scTM-effect ranking has Spearman $\bm{+0.37}$ ($p = 0.50$), and two arms flip
-sign: MembraneMPNN goes from $+0.021$ to $-0.014$, SolubleMPNN from $+0.001$ to
-$-0.004$. This is the same lesson as \S\ref{sec:heterogeneity} at the level of
+scTM-effect ranking has Spearman $\bm{+0.37}$ ($p = 0.50$), and one arm flips
+sign: MembraneMPNN goes from $+0.006$ on our complete-case set to $-0.014$ on
+CATH, while SolubleMPNN is weakly negative in both ($-0.0035$ and $-0.0039$). This is the same lesson as \S\ref{sec:heterogeneity} at the level of
 backbone sets: among arms that are near-tied, ``which is best'' is a property of
 the sample, not of the models.
 
@@ -285,7 +278,9 @@ HyperMPNN is still the most negative ($-0.0117$, 95\% CI $[-0.030, +0.006]$) but
 preserved, with surface apolarity giving an identical ordering across the four
 arms (Spearman $+1.00$) and aggregation and charge-leakage $+0.80$. Normalised
 by its own oracle ceiling (0.645) CASP15 is the most saturated set we have
-($25/42 = 60\%$), which is what one expects of blind CASP targets that every
+($25/42 = 60\%$; the three domains whose own native sequence does not refold,
+native scTM $\leq 0.04$, are excluded there), which is what one expects of blind
+CASP targets that every
 method has seen in some form. Full per-arm values are in
 Table~\ref{tab:casp15}.
 
@@ -316,5 +311,5 @@ so requirements fail sharply: $\bm{22/35}$ backbones reach a cell mean of surf
 $\leq 0.20$, $\bm{11/35}$ reach 0.15 and $\bm{4/35}$ reach 0.10. The
 $\lambda{=}20$ masked arm attains the lowest cell mean for \textbf{all 35}
 backbones, so the floors are not an artefact of weak guidance. The two-point
-probe and the structure-only predictor are in Appendix B.7.
+probe and the structure-only predictor are in Appendix B.9.
 

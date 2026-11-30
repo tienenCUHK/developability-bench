@@ -21,8 +21,8 @@ Evaluation practice for developability-oriented inverse folding rests on three a
 recovery capture a design method's quality; that moving a developability property is a property of the model rather
 than a dialable control; and that one refolding oracle settles the comparison. We test all three on the published
 developability-MPNN family — ProteinMPNN, SolubleMPNN, HyperMPNN, MembraneMPNN and LigandMPNN — plus five
-plug-and-play guidance arms, over 35 backbones, 10 arms and 5,936 designs with 5,936 ESMFold refolds and a second,
-independent oracle.
+plug-and-play guidance arms, over 35 backbones and 10 arms (5,936 ESMFold-refolded designs; the cross-arm comparison
+uses the 31 complete-case backbones where every arm has folds, 5,456 designs), plus a second oracle.
 
 We add three measurements that current evaluations do not report: the **controllability slope** *k* (achieved
 property change per unit of requested control), **leakage** (how far unrequested properties drift), and the
@@ -35,13 +35,13 @@ linear and measurable on the full benchmark: k = −0.010 surface-apolar fractio
 (per-backbone R^2 = 0.94, 35/35 backbones), while the foldability slope is zero to three decimals
 (k_scTM = +0.00001 per unit, p = 0.98), so control strength can be raised tenfold with no measurable cost and the
 surface property falls 58.6%. Closed-form guidance on a frozen
-ProteinMPNN moves surface hydrophobicity by 32–42%, aggregation-prone 5-mers by 42% and net charge by 10.9 units, with
+ProteinMPNN moves surface hydrophobicity by 40–43%, aggregation-prone 5-mers by 45% and net charge by 10.4–10.9 units, with
 a paired scTM cost whose 95% bootstrap CI contains zero for every guided arm and whose worst-case lower bound is
 −0.013 scTM (1.6% relative); across nine comparisons only the thermophile-retrained model is significantly worse
 (−0.075, Holm p = 0.018). Two properties are independently controllable. Leakage is predictable from the reward weight vector:
 targeting GRAVY drives net charge from +0.2 to +20 while a windowed aggregation reward leaks 0.4 units. The arm
 mean is the wrong summary: HyperMPNN differs from ProteinMPNN by −0.006 scTM on the median backbone but −0.075 on
-average, because three of 31 backbones collapse by 0.55 to 0.63, and 16 of 35 backbones sit at ceiling
+average, because three of 31 backbones collapse by 0.55 to 0.63, and 16 of the 31 complete-case backbones sit at ceiling
 (above 0.90 for every arm; 23 of 31 above 92% of their own oracle ceiling) and cannot discriminate at all. Finally, changing the oracle shifts absolute scTM by 0.15 and does not
 preserve the arm ranking (Spearman −0.18 over nine arms), so single-leaderboard reporting is not defensible.
 
@@ -75,8 +75,8 @@ could find reports this.
 which disagree by 6.0 charge units, are indistinguishable on every standard metric (scTM spans 0.78 to 0.88, and the
 spread is driven by one retrained model rather than by the property edits).
 
-**P4 — saturation.** Nearly half of the benchmark backbones are at ceiling for every model (16 of 35 above 0.90 on
-all arms; 23 of 31 above 92% of their own oracle ceiling), so those cells can
+**P4 — saturation.** Nearly half of the benchmark backbones are at ceiling for every model (16 of the 31 complete-case
+backbones above 0.90 on all arms; 23 of 31 above 92% of their own oracle ceiling), so those cells can
 only confirm agreement; and because arm differences are bimodal, the arm mean is dominated by a handful of
 catastrophic cells. An evaluation that reports only means therefore cannot tell "uniformly slightly worse" from
 "fine everywhere except three catastrophic failures".
@@ -93,8 +93,8 @@ Our contributions:
    unit of analysis, paired bootstrap, Holm correction, an explicit minimum detectable effect) that makes negative
    results interpretable — validated on a published community split rather than on a set we chose.
 2. **A controlled comparison of the whole published developability-MPNN family** (ProteinMPNN, SolubleMPNN,
-   HyperMPNN, MembraneMPNN, LigandMPNN) against jointly-scored guidance arms on 35 backbones and 5,936 designs,
-   with a second oracle.
+   HyperMPNN, MembraneMPNN, LigandMPNN) against jointly-scored guidance arms on 35 backbones and 5,936 designs
+   (5,456 on the 31 complete-case backbones used for cross-arm comparison), with a second oracle.
 3. **Five findings about current practice**, each tied to a measured failure: 5–13% property movement, 6.0 units of
    inter-model disagreement invisible to standard metrics, bimodal tail behaviour hidden by means, half of the
    benchmark saturated against its own oracle ceiling, and a ranking that does not survive a change of oracle. Two further results follow from
@@ -192,7 +192,7 @@ Three position-weighted versions are used. Surface: b_{i,a} = −λ·h_a·s_i wi
 the **input backbone** (Cα neighbour count, median split), never the design. Aggregation: b_{i,a} = −λ·h_a·ŝ_i, where
 ŝ_i is the fraction of exposed positions within the 5-residue window around i. GRAVY and charge are the unweighted
 composition tilts. h_a = 1[a ∈ {G,P,A,V,I,L,M,F,W,Y}]. Multi-property arms add the biases, which is why the surface and
-aggregation rewards share one amino-acid direction and differ only in where it is applied (Appendix B.7).
+aggregation rewards share one amino-acid direction and differ only in where it is applied (Appendix B.9).
 
 **Boundary.** Non-linear or neighbour-dependent objectives (aggregation patches beyond the windowed proxy, π-stacking,
 stability) need ProteinGuide's TAG approximation and are out of scope here.
@@ -207,7 +207,7 @@ stability) need ProteinGuide's TAG approximation and are out of scope here.
   agrees on 65–76% of residues (ρ = −0.38 to −0.59), so absolute surface numbers are not comparable with SAP-type
   scores (Appendix A).
 - **leakage**: Σ_{j≠target} |Δφ_j| normalised by |Δφ_target|. These five properties span three independent
-  chemistries, not five (Appendix B.7).
+  chemistries, not five (Appendix B.9).
 - **oracle ceiling and normalised scTM**: scTM is bounded by how well the folding oracle reproduces the *input*
   backbone, so we fold each backbone's own native sequence once and report a design's scTM as a fraction of that
   ceiling. Absolute scTM is not comparable across backbone sets; the normalised value is.
@@ -224,8 +224,11 @@ sd = 0.0240 scTM over 35 backbones. With that dispersion the minimum detectable 
 **0.0114 scTM (1.35% relative)** for a single uncorrected comparison and **0.0147 scTM (1.74%)** once the
 Holm threshold for nine comparisons is applied. This number is the honest interpretation of every null result in
 this paper: the data exclude effects larger than about 0.015 scTM, not effects of zero. It also explains why the
-guided arms' point estimates (+0.003 to +0.009) cannot be called improvements, and why HyperMPNN's −0.064, which
-is four times the corrected threshold, is the only effect of a size this benchmark can resolve.
+guided arms' point estimates (−0.0002 to +0.0073) cannot be called improvements, and why HyperMPNN's −0.075 —
+five times the corrected threshold — is the only effect of a size this benchmark can resolve (it survives Holm at
+p = 0.018). Note also that this MDE is set by the *baseline's* seed-to-seed noise; an arm with bimodal per-backbone
+collapse has a much wider cross-backbone spread (HyperMPNN's CI half-width is about 0.06), so a single static variance
+is not enough to budget for tail-collapse models.
 
 ---
 
@@ -276,7 +279,8 @@ property the arm was **not** asked to move.
 
 **What "zero cost" means quantitatively.** The paired **lower** 95% confidence limits of the eight non-HyperMPNN arms
 are −0.0133 to −0.0028 scTM, so the largest foldability cost the data allow is **0.014 scTM (about 1.6% relative)**;
-their point estimates sit at or above zero. "Zero cost" is shorthand for that bound, not for a null effect.
+their point estimates sit within 0.0002 of zero or above. "Zero cost" is shorthand for that bound, not for a null
+effect.
 
 **Diversity is matched and does not explain the result.** Measured diversity spans only 0.260 to 0.293 across the
 eleven rows, so comparisons are already at matched diversity; an explicit S@D curve would not change the ordering.
@@ -290,7 +294,7 @@ from 0.458 to 0.396 (−13.5% relative). No other arm is distinguishable from th
 **MembraneMPNN**, which appeared to improve at 8 designs per cell, does not at 16 (+0.0061, Holm p = 1.00).
 The guided arms move the target property 3–9× further than any published model and stay on the zero-cost line; the
 reduction also survives an **independent** Shrake–Rupley SASA measurement taken on the refolded designs rather than on
-the input-backbone proxy (Appendix B.9), so it is not an artefact of the metric the guides optimise.
+the input-backbone proxy (Appendix B.8), so it is not an artefact of the metric the guides optimise.
 
 ![Figure 1](figs/fig2_property_vs_sctm.png)
 
@@ -347,12 +351,14 @@ only measured the targeted property would have scored the worse method as better
 **Leakage is a property of the reward's weight vector, not of the model.** Kyte–Doolittle assigns negative weights
 to K and R, so optimising GRAVY necessarily loads positive charge: at λ=4 on the pilot set, GRAVY is −1.63 with net
 charge +9.6 and pI 9.8, while scTM stays at 0.926. The aggregation reward, whose weight vector is nearly orthogonal
-to charge, leaks 0.0 units. Surface targeting leaks into aggregation monotonically (0.171 → 0.094 across the sweep)
+to charge, leaks 0.2 units. Surface targeting leaks into aggregation monotonically (0.171 → 0.094 across the sweep)
 because the two penalties share the apolar residue set, but leaves charge and pI near the baseline.
 
 ![Figure B.3](figs/fig3_leakage.png)
 
-*Figure B.3. Targeted gain versus charge leakage for the four published arms plus the two surface/aggregation guided arms. Published models leak 1.7 to 3.5 charge units for a 4 to 13% surface gain; the aggregation arm leaks 0.0 for a 42% aggregation gain.*
+*Figure B.3. Targeted gain versus charge leakage for the four published arms plus the two surface/aggregation guided
+arms (31 complete-case backbones). Published models leak 1.4 to 3.1 charge units for a 5 to 13% surface gain; the
+surface-guided arm leaks 0.4 for a 41% gain and the aggregation arm 0.2 for a 45% aggregation gain.*
 
 ### 4.4 Oracle agreement: the conclusion holds, the ranking does not
 
@@ -422,16 +428,17 @@ aggregation 5-mer and |charge leakage| all reach Spearman **+0.94** (permutation
 sets, with the same top arm in each.
 
 **The scTM leadership order does not.** Across the six arms, the scTM-effect ranking has Spearman **+0.37**
-(p = 0.50), and two arms flip sign: MembraneMPNN goes from +0.021 to −0.014, SolubleMPNN from +0.001 to −0.004.
-This is the same lesson as §4.5 at the level of backbone sets: among arms that are near-tied, "which is best" is a
-property of the sample, not of the models.
+(p = 0.50), and one arm flips sign: MembraneMPNN goes from +0.006 on our complete-case set to −0.014 on CATH, while
+SolubleMPNN is weakly negative in both (−0.0035 and −0.0039). This is the same lesson as §4.5 at the level of backbone
+sets: among arms that are near-tied, "which is best" is a property of the sample, not of the models.
 
 **The CASP15 blind check says the same thing at lower power.** On 45 CASP15 domains (four arms, 8 designs each) no
 arm differs from ProteinMPNN — HyperMPNN is still the most negative (−0.0117, 95% CI [−0.030, +0.006]) but 45 domains
 are not enough to resolve it — and the property rankings are again preserved, with surface apolarity giving an
 identical ordering across the four arms (Spearman +1.00) and aggregation and charge-leakage +0.80. Normalised by its
-own oracle ceiling (0.645) CASP15 is the most saturated set we have (25/42 = 60%), which is what one expects of blind
-CASP targets that every method has seen in some form. Full per-arm values are in Table B.8.
+own oracle ceiling (0.645) CASP15 is the most saturated set we have (25/42 = 60%; the three domains whose own native
+sequence does not refold, native scTM ≤ 0.04, are excluded there), which is what one expects of blind
+CASP targets that every method has seen in some form. Full per-arm values are in Table B.7.
 
 **Absolute scTM is not comparable across sets, and we can say why.** Folding each backbone's own native sequence with
 the same oracle gives a ceiling of **0.674** on the CATH split (median 0.731; 70% below 0.8) against **0.892** on our
@@ -498,8 +505,8 @@ individual designs.
 ## 6. Limitations
 
 One regime (35 soluble monomers, one temperature), composition-linear objectives only, two computational oracles and
-no wet lab; effects below the 0.009 scTM floor are unresolved, and 1TEN carries an alignment artefact worth about
-+0.015 to two arms. The "control is free" result is scoped to **weakly coupled linear properties**; for strongly
+no wet lab; effects below the 0.009 scTM floor are unresolved, and 1TEN carries an alignment artefact that inflated two arms by
+about +0.015 in the 35-backbone run (excluded from the complete-case table). The "control is free" result is scoped to **weakly coupled linear properties**; for strongly
 coupled objectives such as stability or expression a prior shift or reinforcement learning is still required (§5), and
 nothing here should be extrapolated to non-linear developability predictors. The itemised list is in Appendix D.
 
@@ -597,23 +604,6 @@ the 8-design reference run, not the 16-design main table.
 | guide agg λ10 | −0.001 | +0.0073 | — | 0.16 |
 | guide charge λ+3 | −0.001 | −0.0002 | — | 0.09 |
 
-**B.7 note on property independence.** The guidance knobs act through a constant per-amino-acid bias, so their
-independent directions are set by their 20-dimensional weight vectors. The surface and aggregation rewards share one
-per-residue weight vector and differ only in position weighting (exposed half versus a 5-residue window), and pI is a
-readout of the same charge chemistry; the three resulting chemistries span rank 3. The nine arms of the main run span
-only **two** effective directions of measured property change (leakage-Jacobian singular values 5.33, 4.50, 0.49, 0.39,
-0.14; bootstrap CIs in `results/reachable/`), so "five properties" should be read as three chemistries measured with
-two knobs.
-
-**Table B.8 CASP15 external blind check.** 45 domains, 8 designs per cell; paired bootstrap versus ProteinMPNN
-(B = 10,000, n = 45, Holm over three comparisons). The ceiling is the same-oracle native-refold scTM of each domain.
-
-| arm | scTM | ΔscTM [95% CI] | p (raw) | p (Holm) | surface apolar |
-|---|---|---|---|---|---|
-| ProteinMPNN | 0.6506 | — | — | — | 0.556 |
-| SolubleMPNN | 0.6461 | −0.0045 [−0.0185, +0.0090] | 0.50 | 1.00 | 0.398 |
-| HyperMPNN | 0.6389 | −0.0117 [−0.0303, +0.0056] | 0.18 | 0.55 | 0.456 |
-| guide surf λ10 | 0.6484 | −0.0021 [−0.0159, +0.0122] | 0.74 | 1.00 | 0.278 |
 
 **Table B.6 Constraint-aware guidance on a deliberately adversarial objective (33 backbones, 16 designs per cell).**
 The constraint holds at the arm level: 20 of 33 backbones stay inside the per-residue charge budget, because net charge
@@ -627,15 +617,26 @@ an oracle-tuned operating point rather than a blind controller; a deployable ver
 | constraint-aware (μ solved) | −1.23 | **−0.37** | 0.821 | **−0.042** [−0.084, −0.008] |
 | retained target movement | **81%** | leakage cut **96%** | — | **+0.026 recovered** |
 
+**Table B.7 CASP15 external blind check.** 45 domains, 8 designs per cell; paired bootstrap versus ProteinMPNN
+(B = 10,000, n = 45, Holm over three comparisons). The ceiling is the same-oracle native-refold scTM of each domain.
+
+| arm | scTM | ΔscTM [95% CI] | p (raw) | p (Holm) | surface apolar |
+|---|---|---|---|---|---|
+| ProteinMPNN | 0.6506 | — | — | — | 0.556 |
+| SolubleMPNN | 0.6461 | −0.0045 [−0.0185, +0.0090] | 0.50 | 1.00 | 0.398 |
+| HyperMPNN | 0.6389 | −0.0117 [−0.0303, +0.0056] | 0.18 | 0.55 | 0.456 |
+| guide surf λ10 | 0.6484 | −0.0021 [−0.0159, +0.0122] | 0.74 | 1.00 | 0.278 |
+
 ![Figure B.2](figs/fig4_design_study.png)
 
 *Figure B.2. Benchmark construction as an experimental-design problem. Left: precision per folding budget. Middle: rank
 recovery. Right: bias of the HyperMPNN effect. Allocation controls variance, selection controls bias.*
 
-**Table B.9 Independent physical check of the surface result.** Ten backbones, 8 designs per arm, refolded with the
+**Table B.8 Independent physical check of the surface result.** Nine backbones, 8 designs per arm (72 designs; one of
+the ten requested failed the refold quality gate), refolded with the
 same ESMFold protocol; Shrake–Rupley SASA (N/CA/C/O, 1.4 Å probe, 64-point sphere) computed on the **refolded design**,
 then averaged per backbone. `SASA apolar` is apolar SASA over total SASA; `surf fraction` is the fraction of residues
-with SASA > 25 Å² that are apolar. Deltas are paired per backbone versus ProteinMPNN (n = 10, bootstrap 95% CI).
+with SASA > 25 Å² that are apolar. Deltas are paired per backbone versus ProteinMPNN (n = 9, bootstrap 95% CI).
 
 | arm | n des | SASA apolar | surf fraction | Δ SASA apolar | Δ surf fraction | Δ scTM |
 |---|---|---|---|---|---|---|
@@ -649,6 +650,14 @@ The guided arms move the physically measured hydrophobic surface two to four tim
 and the conclusion does not depend on counting glycine and proline as apolar: excluding both gives −0.064
 [−0.081, −0.045] for the surface-guided arm. The refolded scTM of the guided designs is not lower than the baseline's
 (+0.026, CI containing zero).
+
+**B.9 note on property independence.** The guidance knobs act through a constant per-amino-acid bias, so their
+independent directions are set by their 20-dimensional weight vectors. The surface and aggregation rewards share one
+per-residue weight vector and differ only in position weighting (exposed half versus a 5-residue window), and pI is a
+readout of the same charge chemistry; the three resulting chemistries span rank 3. The nine arms of the main run span
+only **two** effective directions of measured property change (leakage-Jacobian singular values 5.33, 4.50, 0.49, 0.39,
+0.14; bootstrap CIs in `results/reachable/`), so "five properties" should be read as three chemistries measured with
+two knobs.
 
 ---
 
@@ -680,8 +689,8 @@ and the conclusion does not depend on counting glycine and proline as apolar: ex
 4. **No wet lab**: every property is a computational proxy; published sequence-side solubility predictors correlate
    weakly with measured yield (r ≤ 0.32).
 5. **One alignment artefact**: on 1TEN the ProteinMPNN-family arms emit 90 residues against an 89-Cα reference and
-   collapse to ~0.44 while the LigandMPNN arms score 0.94 there. It is identical in both runs, so not a regression,
-   but it inflates the two LigandMPNN arms' paired means by ~+0.015; excluding 1TEN, MembraneMPNN falls from +0.021 to
-   +0.006 (CI [−0.003, +0.018]) and LigandMPNN from +0.018 to +0.003. We therefore do not claim a membrane or ligand
-   scTM gain.
+   collapse to ~0.44 while the LigandMPNN arms score 0.94 there. It is identical in both runs, so not a regression, but
+   in the 35-backbone run it inflated the two LigandMPNN arms by ~+0.015. The complete-case table already excludes 1TEN
+   (the guided arms cannot be sampled there), and on those 31 backbones MembraneMPNN is +0.006 (CI [−0.003, +0.018])
+   and LigandMPNN +0.003, both Holm-null. We therefore do not claim a membrane or ligand scTM gain.
 

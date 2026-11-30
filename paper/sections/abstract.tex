@@ -5,8 +5,9 @@ that moving a developability property is a property of the model rather than a
 dialable control; and that one refolding oracle settles the comparison. We test
 all three on the published developability-MPNN family --- ProteinMPNN,
 SolubleMPNN, HyperMPNN, MembraneMPNN and LigandMPNN --- plus five plug-and-play
-guidance arms, over 35 backbones, 10 arms and 5,936 designs with 5,936 ESMFold
-refolds and a second, independent oracle.
+guidance arms, over 35 backbones and 10 arms (5,936 ESMFold-refolded designs;
+the cross-arm comparison uses the 31 complete-case backbones where every arm has
+folds, 5,456 designs), plus a second oracle.
 We add three measurements that current evaluations do not report: the
 \textbf{controllability slope} $k$ (achieved property change per unit of
 requested control), \textbf{leakage} (how far unrequested properties drift), and
@@ -22,8 +23,8 @@ backbones), while the foldability slope is zero to three decimals
 ($k_{\mathrm{scTM}} = +0.00001$ per unit, $p = 0.98$), so control strength
 can be raised tenfold with no measurable cost and the surface property falls
 58.6\%. Closed-form guidance on a frozen
-ProteinMPNN moves surface hydrophobicity by 32--42\%, aggregation-prone 5-mers
-by 42\% and net charge by 10.9 units, with a paired scTM cost whose 95\%
+ProteinMPNN moves surface hydrophobicity by 40--43\%, aggregation-prone 5-mers
+by 45\% and net charge by 10.4--10.9 units, with a paired scTM cost whose 95\%
 bootstrap CI contains zero for every guided arm and whose worst-case lower
 bound is $-0.013$ scTM (1.6\% relative); across nine comparisons only the
 thermophile-retrained model is significantly worse ($-0.075$, Holm
@@ -32,7 +33,7 @@ predictable from the reward weight vector: targeting GRAVY drives net charge
 from $+0.2$ to $+20$ while a windowed aggregation reward leaks 0.4 units. The
 arm mean is the wrong summary: HyperMPNN differs from ProteinMPNN by $-0.006$
 scTM on the median backbone but $-0.075$ on average, because three of 31
-backbones collapse by 0.55 to 0.63, and 16 of 35 backbones sit at
+backbones collapse by 0.55 to 0.63, and 16 of the 31 complete-case backbones sit at
 ceiling (above 0.90 for every arm; 23 of 31 above 92\% of their own oracle
 ceiling) and cannot discriminate at all. Finally, changing the oracle shifts
 absolute scTM by 0.15 and does not preserve the arm ranking (Spearman $-0.18$

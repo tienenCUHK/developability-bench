@@ -143,31 +143,9 @@ not as a clean temperature-only comparison.
 
 
 
-% Table numbering follows the markdown: B.7 is the "Notes on protocol" block,
-% so the next table object is B.8 (the B.6 constraint-aware table follows it in
-% the source, hence the explicit counter resets).
-\setcounter{table}{7}
-\begin{table}[H]
-  \centering
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \caption{\textbf{CASP15 external blind check.} 45 domains, 8 designs per
-  cell; paired bootstrap versus ProteinMPNN ($B = 10{,}000$, $n = 45$, Holm over
-  three comparisons). The ceiling is the same-oracle native-refold scTM of each
-  domain.}
-  \label{tab:casp15}
-  \begin{tabular}{@{}lrrrrr@{}}
-    \toprule
-    arm & scTM & $\Delta$scTM [95\% CI] & $p$ (raw) & $p$ (Holm) & surface apolar \\
-    \midrule
-    ProteinMPNN & 0.6506 & --- & --- & --- & 0.556 \\
-    SolubleMPNN & 0.6461 & $-0.0045$ $[-0.0185, +0.0090]$ & 0.50 & 1.00 & 0.398 \\
-    HyperMPNN & 0.6389 & $-0.0117$ $[-0.0303, +0.0056]$ & 0.18 & 0.55 & 0.456 \\
-    guide surf $\lambda$10 & 0.6484 & $-0.0021$ $[-0.0159, +0.0122]$ & 0.74 & 1.00 & 0.278 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-\setcounter{table}{5}   % next appendix table object is B.6 (constraint-aware guidance)
+% Appendix-B tables below are numbered sequentially: B.6 constraint-aware
+% guidance, B.7 CASP15, B.8 independent SASA; B.9 is the notes block.
+
 \begin{table}[H]
   \centering
   \footnotesize
@@ -207,6 +185,27 @@ the unconstrained arm --- charge loading was itself costing structure. Per
 backbone it is imperfect (20 of 33 inside budget), because a constraint holds on
 the quantity the benchmark reports, not on individual designs.
 
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{\textbf{CASP15 external blind check.} 45 domains, 8 designs per
+  cell; paired bootstrap versus ProteinMPNN ($B = 10{,}000$, $n = 45$, Holm over
+  three comparisons). The ceiling is the same-oracle native-refold scTM of each
+  domain.}
+  \label{tab:casp15}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    arm & scTM & $\Delta$scTM [95\% CI] & $p$ (raw) & $p$ (Holm) & surface apolar \\
+    \midrule
+    ProteinMPNN & 0.6506 & --- & --- & --- & 0.556 \\
+    SolubleMPNN & 0.6461 & $-0.0045$ $[-0.0185, +0.0090]$ & 0.50 & 1.00 & 0.398 \\
+    HyperMPNN & 0.6389 & $-0.0117$ $[-0.0303, +0.0056]$ & 0.18 & 0.55 & 0.456 \\
+    guide surf $\lambda$10 & 0.6484 & $-0.0021$ $[-0.0159, +0.0122]$ & 0.74 & 1.00 & 0.278 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.72\linewidth]{figs/fig4_design_study.png}
@@ -216,18 +215,51 @@ HyperMPNN effect. Allocation controls variance, selection controls bias.}
 \label{fig:design-appendix}
 \end{figure}
 
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    arm & $n$ des & SASA apolar & surf fraction & $\Delta$ SASA apolar & $\Delta$ surf fraction & $\Delta$ scTM \\
+    \midrule
+    ProteinMPNN & 72 & 0.491 & 0.491 & --- & --- & --- \\
+    SolubleMPNN & 72 & 0.466 & 0.470 & $-0.025$ $[-0.043, -0.006]$ & $-0.021$ $[-0.041, +0.000]$ & $+0.028$ $[-0.009, +0.074]$ \\
+    HyperMPNN & 72 & 0.469 & 0.471 & $-0.022$ $[-0.053, +0.007]$ & $-0.020$ $[-0.054, +0.010]$ & $-0.036$ $[-0.176, +0.063]$ \\
+    guide surf $\lambda$10 & 72 & 0.408 & 0.419 & $\bm{-0.083}$ $[-0.104, -0.062]$ & $\bm{-0.072}$ $[-0.093, -0.048]$ & $+0.026$ $[-0.009, +0.071]$ \\
+    guide agg $\lambda$10 & 72 & 0.421 & 0.431 & $\bm{-0.070}$ $[-0.087, -0.056]$ & $-0.059$ $[-0.076, -0.044]$ & $+0.036$ $[-0.003, +0.089]$ \\
+    \bottomrule
+  \end{tabular}}
+  \caption{\textbf{Independent physical check of the surface result.} Nine
+  backbones, 8 designs per arm (72 designs; one of the ten requested failed the
+  refold quality gate), refolded with the same ESMFold protocol;
+  Shrake--Rupley SASA (N/CA/C/O, 1.4\,\AA{} probe, 64-point sphere) computed on
+  the \emph{refolded design}, then averaged per backbone. \emph{SASA apolar} is
+  apolar SASA over total SASA; \emph{surf fraction} is the fraction of residues
+  with SASA $>25$\,\AA$^2$ that are apolar. Deltas are paired per backbone versus
+  ProteinMPNN ($n = 9$, bootstrap 95\% CI).}
+  \label{tab:sasa}
+\end{table}
+
+The guided arms move the physically measured hydrophobic surface two to four times
+further than any published model, and the conclusion does not depend on counting
+glycine and proline as apolar: excluding both gives $-0.064$ [$-0.081$, $-0.045$]
+for the surface-guided arm. The refolded scTM of the guided designs is not lower
+than the baseline's ($+0.026$, CI containing zero).
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.62\linewidth]{figs/fig3_leakage.png}
 \caption{Targeted gain versus charge leakage for the four published arms plus the
-two surface/aggregation guided arms. Published models leak 1.7 to 3.5 charge
-units for a 4 to 13\% surface gain; the aggregation arm leaks 0.0 for a 42\%
-aggregation gain.}
+two surface/aggregation guided arms (31 complete-case backbones). Published
+models leak 1.4 to 3.1 charge units for a 5 to 13\% surface gain; the
+surface-guided arm leaks 0.4 for a 41\% gain and the aggregation arm 0.2 for a
+45\% aggregation gain.}
 \label{fig:leakage}
 \end{figure}
 
-
-\subsection*{B.7 Notes on protocol}
+\subsection*{B.9 Notes on protocol}
 
 % Prose moved out of the body for the page budget; wording and numbers are
 % unchanged (verify_against_source.py compares markdown and LaTeX globally).
@@ -274,7 +306,13 @@ the discriminating signal comes from the tail.
 all sixteen designs per cell are unique and their composition entropy (3.3--4.0
 bits) matches ProteinMPNN on the same backbones.
 
-\emph{Backbone-set composition.} The set is deliberately broad in fold space but
+\emph{Diversity is matched across arms.} Measured diversity spans only 0.260 to
+0.293 across the eleven rows, so comparisons are already at matched diversity; an
+explicit S@D curve would not change the ordering.
+
+\emph{Backbone-set composition.} The composition of the set --- length
+distribution, experimental method and resolution --- is tabulated in
+Table~\ref{tab:backbones}. The set is deliberately broad in fold space but
 \textbf{skewed small} (more than half are under 100 residues), which matches the
 monomer regime where inverse folding is usually benchmarked but not the
 150--300 residue range that dominates real design campaigns. Five NMR entries are
@@ -324,6 +362,22 @@ replace the measurement.
 objectives (aggregation patches beyond the windowed proxy, $\pi$-stacking,
 stability) need ProteinGuide's TAG approximation and are out of scope here.
 
+\emph{Power and minimum detectable effect.} \textbf{Power.} The seed-1 replicate gives the paired per-backbone standard
+deviation of a null comparison directly, sd = 0.0240 scTM over 35 backbones.
+With that dispersion the minimum detectable effect at 80\% power is
+\textbf{0.0114 scTM (1.35\% relative)} for a single uncorrected comparison and
+\textbf{0.0147 scTM (1.74\%)} once the Holm threshold for nine comparisons is
+applied. This number is the honest interpretation of every null result in this
+paper: the data exclude effects larger than about 0.015 scTM, not effects of
+zero. It also explains why the guided arms' point estimates ($-0.0002$ to
+$+0.0073$) cannot be called improvements, and why HyperMPNN's $-0.075$ --- five
+times the corrected threshold --- is the only effect of a size this benchmark can
+resolve (it survives Holm at $p = 0.018$). Note also that this MDE is set by the
+\emph{baseline's} seed-to-seed noise; an arm with bimodal per-backbone collapse
+has a much wider cross-backbone spread (HyperMPNN's CI half-width is about
+0.06), so a single static variance is not enough to budget for tail-collapse
+models.
+
 \emph{Property independence.} The guidance knobs act through a constant
 per-amino-acid bias, so their independent directions are set by their
 20-dimensional weight vectors. The surface and aggregation rewards share one
@@ -334,35 +388,3 @@ three resulting chemistries span rank 3. The nine arms of the main run span only
 singular values 5.33, 4.50, 0.49, 0.39, 0.14; bootstrap CIs in
 \texttt{results/reachable/}), so ``five properties'' should be read as three
 chemistries measured with two knobs.
-
-\textbf{Table B.9 Independent physical check of the surface result.} Ten backbones,
-8 designs per arm, refolded with the same ESMFold protocol; Shrake--Rupley SASA
-(N/CA/C/O, 1.4\,\AA\ probe, 64-point sphere) computed on the \emph{refolded design},
-then averaged per backbone. \emph{SASA apolar} is apolar SASA over total SASA;
-\emph{surf fraction} is the fraction of residues with SASA $>25$\,\AA$^2$ that are
-apolar. Deltas are paired per backbone versus ProteinMPNN ($n=10$, bootstrap 95\%
-CI).
-
-\begin{table}[htbp]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lrrrrrr}
-\toprule
-arm & $n$ des & SASA apolar & surf fraction & $\Delta$ SASA apolar & $\Delta$ surf fraction & $\Delta$ scTM \\
-\midrule
-ProteinMPNN & 72 & 0.491 & 0.491 & --- & --- & --- \\
-SolubleMPNN & 72 & 0.466 & 0.470 & $-0.025$ [$-0.043$, $-0.006$] & $-0.021$ [$-0.041$, $+0.000$] & $+0.028$ [$-0.009$, $+0.074$] \\
-HyperMPNN & 72 & 0.469 & 0.471 & $-0.022$ [$-0.053$, $+0.007$] & $-0.020$ [$-0.054$, $+0.010$] & $-0.036$ [$-0.176$, $+0.063$] \\
-guide surf $\lambda10$ & 72 & 0.408 & 0.419 & $\bm{-0.083}$ [$-0.104$, $-0.062$] & $\bm{-0.072}$ [$-0.093$, $-0.048$] & $+0.026$ [$-0.009$, $+0.071$] \\
-guide agg $\lambda10$ & 72 & 0.421 & 0.431 & $\bm{-0.070}$ [$-0.087$, $-0.056$] & $-0.059$ [$-0.076$, $-0.044$] & $+0.036$ [$-0.003$, $+0.089$] \\
-\bottomrule
-\end{tabular}}
-\caption{Independent Shrake--Rupley SASA measurement on refolded designs.}
-\end{table}
-
-The guided arms move the physically measured hydrophobic surface two to four times
-further than any published model, and the conclusion does not depend on counting
-glycine and proline as apolar: excluding both gives $-0.064$ [$-0.081$, $-0.045$]
-for the surface-guided arm. The refolded scTM of the guided designs is not lower
-than the baseline's ($+0.026$, CI containing zero).
-

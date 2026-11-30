@@ -21,8 +21,9 @@ sequence-side solubility predictors correlate weakly with measured yield
 \item \textbf{One alignment artefact}: on 1TEN the ProteinMPNN-family arms emit
 90 residues against an 89-C$\alpha$ reference and collapse to $\sim$0.44 while
 the LigandMPNN arms score 0.94 there. It is identical in both runs, so not a
-regression, but it inflates the two LigandMPNN arms' paired means by
-$\sim$+0.015; excluding 1TEN, MembraneMPNN falls from +0.021 to +0.006
-(CI $[-0.003, +0.018]$) and LigandMPNN from +0.018 to +0.003. We therefore do
+regression, but in the 35-backbone run it inflated the two LigandMPNN arms by
+$\sim$+0.015. The complete-case table already excludes 1TEN (the guided arms
+cannot be sampled there), and on those 31 backbones MembraneMPNN is +0.006
+(CI $[-0.003, +0.018]$) and LigandMPNN +0.003, both Holm-null. We therefore do
 not claim a membrane or ligand scTM gain.
 \end{enumerate}

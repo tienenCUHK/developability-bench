@@ -33,8 +33,9 @@ metric (scTM spans 0.78 to 0.88, and the spread is driven by one retrained model
 rather than by the property edits).
 
 \paragraph{P4 --- saturation.}
-Nearly half of the benchmark backbones are at ceiling for every model (16 of 35
-above 0.90 on all arms; 23 of 31 above 92\% of their own oracle ceiling), so
+Nearly half of the benchmark backbones are at ceiling for every model (16 of the
+31 complete-case backbones above 0.90 on all arms; 23 of 31 above 92\% of their
+own oracle ceiling), so
 those cells can only confirm agreement; and because arm differences are bimodal,
 the arm mean is dominated by a handful of catastrophic cells. An evaluation that
 reports only means therefore cannot tell ``uniformly slightly worse'' from
@@ -60,7 +61,8 @@ Our contributions:
 \item \textbf{A controlled comparison of the whole published
   developability-MPNN family} (ProteinMPNN, SolubleMPNN, HyperMPNN,
   MembraneMPNN, LigandMPNN) against jointly-scored guidance arms on 35 backbones
-  and 5,936 designs, with a second oracle.
+  and 5,936 designs (5,456 on the 31 complete-case backbones used for cross-arm
+  comparison), with a second oracle.
 \item \textbf{Five findings about current practice}, each tied to a measured
   failure: 5--13\% property movement, 6.0 units of inter-model disagreement
   invisible to standard metrics, bimodal tail behaviour hidden by means, half of

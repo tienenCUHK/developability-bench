@@ -9,9 +9,6 @@ by \texttt{prep\_targets.py} (CA count 50--450, parseable chain A). The list is
 fixed in \texttt{data/targets30.txt} so that future arms cannot change the
 problem set.
 
-The composition of the set --- length distribution, experimental method and
-resolution --- is tabulated in Table~\ref{tab:backbones} in the appendix (backbone-set composition: Appendix B.7).
-
 \subsection{Arms}
 \label{sec:arms}
 
@@ -76,7 +73,7 @@ split), never the design. Aggregation: $b_{i,a} = -\lambda \cdot h_a \cdot
 5-residue window around $i$. GRAVY and charge are the unweighted composition
 tilts. $h_a = 1[a \in \{G,P,A,V,I,L,M,F,W,Y\}]$. Multi-property arms add the
 biases, which is why the surface and aggregation rewards share one amino-acid
-direction and differ only in where it is applied (Appendix B.7).
+direction and differ only in where it is applied (Appendix B.9).
 
 \subsection{Metrics}
 \label{sec:metrics}
@@ -96,7 +93,7 @@ direction and differ only in where it is applied (Appendix B.7).
 \item \textbf{leakage}: $\sum_{j\neq\mathrm{target}} |\Delta\phi_j|$
   normalised by $|\Delta\phi_{\mathrm{target}}|$.
   These five properties span three independent chemistries, not five
-  (Appendix B.7).
+  (Appendix B.9).
 \item \textbf{oracle ceiling and normalised scTM}: scTM is bounded by how well the
   folding oracle reproduces the \emph{input} backbone, so we fold each
   backbone's own native sequence once and report a design's scTM as a fraction
@@ -116,15 +113,3 @@ every comparison. Designs are never pooled across backbones. Nine comparisons ar
 against one baseline, so we report raw bootstrap $p$-values \textbf{and}
 Holm-adjusted $p$-values and treat an effect as confirmed only if it survives
 Holm at $\alpha = 0.05$.
-
-\textbf{Power.} The seed-1 replicate gives the paired per-backbone standard
-deviation of a null comparison directly, sd = 0.0240 scTM over 35 backbones.
-With that dispersion the minimum detectable effect at 80\% power is
-\textbf{0.0114 scTM (1.35\% relative)} for a single uncorrected comparison and
-\textbf{0.0147 scTM (1.74\%)} once the Holm threshold for nine comparisons is
-applied. This number is the honest interpretation of every null result in this
-paper: the data exclude effects larger than about 0.015 scTM, not effects of
-zero. It also explains why the guided arms' point estimates ($+0.003$ to
-$+0.009$) cannot be called improvements, and why HyperMPNN's $-0.064$, which is
-four times the corrected threshold, is the only effect of a size this benchmark
-can resolve.
