@@ -543,7 +543,7 @@ nothing here should be extrapolated to non-linear developability predictors. The
 
 ![Figure B.1](figs/fig1_control_plane.png)
 
-*Figure B.1. The 3×3 control plane: filled circles are the guided grid, coloured by scTM; open red squares are the published models, each a single point.*
+*Figure B.1. The 3×3 control plane: each point is one grid cell (surface λ, charge λ in the label), coloured by its scTM. Solid lines connect rows (surface λ), dashed lines columns (charge λ).*
 
 **Table B.2 The 3×3 control plane (7 backbones, 432 designs).** Cells are surface apolar fraction / net charge;
 scTM is 0.9229–0.9348 across the plane. Rows move surface apolarity and leave charge roughly unchanged; columns do
