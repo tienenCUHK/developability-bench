@@ -309,7 +309,7 @@ moves foldability far enough to be detected.
 
 ### 4.2 Two properties, independently controlled
 
-On a 7-backbone pilot we swept a 3×3 grid of surface λ ∈ {0,5,10} against charge λ ∈ {−2,0,+2} (432 designs).
+On a six-backbone pilot (2CI2 has no chain-A Cα and is excluded) we swept a 3×3 grid of surface λ ∈ {0,5,10} against charge λ ∈ {−2,0,+2} (432 designs).
 Rows move surface apolarity while charge barely changes and columns do the converse: the axes are close to orthogonal
 and scTM stays in 0.9229–0.9348 across the plane (Figure B.1, Table B.2). The full-benchmark arms reproduce this
 (surf10/charge−2 vs surf10/charge+2 on the 31 complete-case backbones: surface 0.245 vs 0.252, charge +12.51 vs
@@ -438,7 +438,7 @@ are not enough to resolve it — and the property rankings are again preserved, 
 identical ordering across the four arms (Spearman +1.00) and aggregation and charge-leakage +0.80. Normalised by its
 own oracle ceiling (0.645) CASP15 is the most saturated set we have (25/42 = 60%; the three domains whose own native
 sequence does not refold, native scTM ≤ 0.04, are excluded there), which is what one expects of blind
-CASP targets that every method has seen in some form. Full per-arm values are in Table B.7.
+CASP targets that every method has seen in some form. Full per-arm values are in the CASP15 table of Appendix B.
 
 **Absolute scTM is not comparable across sets, and we can say why.** Folding each backbone's own native sequence with
 the same oracle gives a ceiling of **0.674** on the CATH split (median 0.731; 70% below 0.8) against **0.892** on our
@@ -545,7 +545,7 @@ nothing here should be extrapolated to non-linear developability predictors. The
 
 *Figure B.1. The 3×3 control plane: each point is one grid cell (surface λ, charge λ in the label), coloured by its scTM. Solid lines connect rows (surface λ), dashed lines columns (charge λ).*
 
-**Table B.2 The 3×3 control plane (7 backbones, 432 designs).** Cells are surface apolar fraction / net charge;
+**Table B.2 The 3×3 control plane (6 backbones, 432 designs).** Cells are surface apolar fraction / net charge;
 scTM is 0.9229–0.9348 across the plane. Rows move surface apolarity and leave charge roughly unchanged; columns do
 the converse.
 
@@ -617,7 +617,7 @@ an oracle-tuned operating point rather than a blind controller; a deployable ver
 | constraint-aware (μ solved) | −1.23 | **−0.37** | 0.821 | **−0.042** [−0.084, −0.008] |
 | retained target movement | **81%** | leakage cut **96%** | — | **+0.026 recovered** |
 
-**Table B.7 CASP15 external blind check.** 45 domains, 8 designs per cell; paired bootstrap versus ProteinMPNN
+**CASP15 external blind check.** 45 domains, 8 designs per cell; paired bootstrap versus ProteinMPNN
 (B = 10,000, n = 45, Holm over three comparisons). The ceiling is the same-oracle native-refold scTM of each domain.
 
 | arm | scTM | ΔscTM [95% CI] | p (raw) | p (Holm) | surface apolar |
